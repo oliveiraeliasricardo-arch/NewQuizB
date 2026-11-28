@@ -1,0 +1,6 @@
+{
+  "name": "Sola Scriptura — Quiz Bíblico",
+  "description": "Quiz bíblico de Gênesis ao Apocalipse com doutrina adventista, banco de 1.000 questões, placar online em tempo real e modo duelo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
