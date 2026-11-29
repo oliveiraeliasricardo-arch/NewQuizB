@@ -42,6 +42,7 @@ interface DuelViewProps {
   onLeaveRoom: () => void;
   onClearError: () => void;
   onGoLeaderboard: () => void;
+  onGoHome: () => void;
 }
 
 export const DuelView: React.FC<DuelViewProps> = ({
@@ -62,6 +63,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
   onLeaveRoom,
   onClearError,
   onGoLeaderboard,
+  onGoHome,
 }) => {
   const [playerName, setPlayerName] = useState(initialPlayerName);
   const [difficulty, setDifficulty] = useState<Difficulty>(initialDifficulty);
@@ -160,6 +162,13 @@ export const DuelView: React.FC<DuelViewProps> = ({
               Dois jogadores respondem simultaneamente às mesmas 20 questões. Quem acertar primeiro garante o ponto e avança imediatamente para a próxima pergunta.
             </p>
           </div>
+          <button
+            type="button"
+            onClick={onGoHome}
+            className="px-4 py-2 text-sm font-semibold rounded-lg border border-[#D6D3CB] text-[#4B5563] hover:text-[#14284B] hover:border-[#14284B] transition-colors whitespace-nowrap shrink-0 self-start md:self-auto cursor-pointer"
+          >
+            ← Voltar ao Início
+          </button>
         </div>
 
         {/* Player Name Input shared for Create or Join */}

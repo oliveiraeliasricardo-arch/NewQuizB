@@ -33,7 +33,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F7F4] text-[#181B20]">
-      <TopBar activeView={activeView} onNavigate={setActiveView} />
+      <TopBar onNavigate={setActiveView} />
 
       <main className="flex-1">
         {activeView === 'home' && (
@@ -81,6 +81,7 @@ export default function App() {
             onLeaveRoom={socket.leaveDuelRoom}
             onClearError={socket.clearDuelError}
             onGoLeaderboard={() => setActiveView('leaderboard')}
+            onGoHome={() => setActiveView('home')}
           />
         )}
 
@@ -91,13 +92,14 @@ export default function App() {
             onlinePlayers={socket.onlinePlayers}
             onStartSolo={() => setActiveView('solo')}
             onGoDuel={() => setActiveView('duel')}
+            onGoHome={() => setActiveView('home')}
           />
         )}
       </main>
 
       <footer className="border-t border-[#E4E2DC] bg-[#F8F7F4] py-5 mt-12">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#6B7280]">
-          <span>Sola Scriptura — Quiz Bíblico</span>
+          <span>Quiz Bíblico</span>
           <span>Gênesis ao Apocalipse · Doutrina Adventista</span>
         </div>
       </footer>

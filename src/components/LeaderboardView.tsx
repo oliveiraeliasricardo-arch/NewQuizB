@@ -13,6 +13,7 @@ interface LeaderboardViewProps {
   onlinePlayers: number;
   onStartSolo: () => void;
   onGoDuel: () => void;
+  onGoHome: () => void;
 }
 
 export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
@@ -21,6 +22,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   onlinePlayers,
   onStartSolo,
   onGoDuel,
+  onGoHome,
 }) => {
   const [diffFilter, setDiffFilter] = useState<'all' | Difficulty>('all');
   const [modeFilter, setModeFilter] = useState<'all' | 'solo' | 'duel'>('all');
@@ -58,7 +60,14 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={onGoHome}
+            className="px-4 py-2 text-sm font-semibold rounded-lg border border-[#D6D3CB] text-[#4B5563] hover:text-[#14284B] hover:border-[#14284B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Início
+          </button>
           <button
             type="button"
             onClick={onStartSolo}
