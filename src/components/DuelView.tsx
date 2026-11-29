@@ -22,6 +22,7 @@ import {
   DIFFICULTY_LABELS,
   OPTION_LETTERS,
 } from '../utils/labels.ts';
+import type { PlayerTitleId } from '../utils/playerTitles.ts';
 import {
   getAllSeenQuestionIds,
   getSeenQuestionIds,
@@ -30,9 +31,11 @@ import {
 import { playTone } from '../utils/sound.ts';
 import { CelebrationCanvas } from './CelebrationCanvas.tsx';
 import { QuizReviewPanel } from './QuizReviewPanel.tsx';
+import { TitleEmblemIcon } from './TitleEmblemIcon.tsx';
 
 interface DuelViewProps {
   initialPlayerName: string;
+  playerTitle: PlayerTitleId;
   initialDifficulty: Difficulty;
   initialJoinCode?: string;
   connected: boolean;
@@ -56,6 +59,7 @@ interface DuelViewProps {
 
 export const DuelView: React.FC<DuelViewProps> = ({
   initialPlayerName,
+  playerTitle,
   initialDifficulty,
   initialJoinCode = '',
   connected,
@@ -81,7 +85,6 @@ export const DuelView: React.FC<DuelViewProps> = ({
   const [joinCode, setJoinCode] = useState(initialJoinCode);
   const [copiedLink, setCopiedLink] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(25);
-  const [crestFailed, setCrestFailed] = useState(false);
 
   const prevResolutionIdxRef = useRef<number | null>(null);
   const prevCountdownRef = useRef<number | null>(null);
@@ -198,26 +201,16 @@ export const DuelView: React.FC<DuelViewProps> = ({
         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
         className="max-w-5xl mx-auto px-4 sm:px-6 py-10"
       >
-        <div className="pb-6 border-b border-[#E5E0D5] flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="pb-6 border-b border-[#4E2E14] flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-2xl overflow-hidden bg-[#0D1B33] border border-[#B47B2B]/35 shrink-0 hidden sm:flex items-center justify-center shadow-sm">
-              {!crestFailed ? (
-                <img
-                  src="/src/assets/images/duel_crest_emblem_1795857071505.jpg"
-                  alt="Emblema do Duelo Bíblico"
-                  referrerPolicy="no-referrer"
-                  onError={() => setCrestFailed(true)}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <Swords className="w-6 h-6 text-[#FBBF24]" />
-              )}
+            <div className="w-14 h-14 rounded-2xl bg-[#4A280E] border border-[#7C481E] shrink-0 hidden sm:flex items-center justify-center shadow-sm">
+              <Swords className="w-6 h-6 text-[#FDCB35]" />
             </div>
             <div>
-              <div className="flex items-center gap-2 text-xs font-medium text-[#4B5563] mb-1.5">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#CBB290] mb-1.5">
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    connected ? 'bg-[#15803D]' : 'bg-[#D97706]'
+                    connected ? 'bg-[#34D399]' : 'bg-[#FBBF24]'
                   }`}
                   aria-hidden="true"
                 />
@@ -229,10 +222,10 @@ export const DuelView: React.FC<DuelViewProps> = ({
                     : 'Conectando ao servidor em tempo real...'}
                 </span>
               </div>
-              <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#14284B] [text-wrap:balance]">
+              <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#FAF2E1] [text-wrap:balance]">
                 Duelo Bíblico 1×1
               </h1>
-              <p className="text-sm sm:text-base text-[#4B5563] mt-1 max-w-2xl">
+              <p className="text-sm sm:text-base text-[#CBB290] mt-1 max-w-2xl">
                 Dois jogadores respondem simultaneamente às mesmas 20 questões. Quem acertar primeiro garante o ponto e avança imediatamente para a próxima pergunta.
               </p>
             </div>
@@ -243,7 +236,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
               type="button"
               onClick={onToggleMute}
               aria-label={muted ? 'Ativar sons' : 'Silenciar sons'}
-              className="p-2.5 rounded-xl border border-[#D8D2C5] bg-white text-[#4B5563] hover:text-[#14284B] cursor-pointer transition-colors"
+              className="p-2.5 rounded-xl border border-[#593517] bg-[#2D190B] text-[#C8AE8C] hover:text-[#FDCB35] cursor-pointer transition-colors"
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
@@ -253,7 +246,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
                 playTone('click', muted);
                 onGoHome();
               }}
-              className="px-4 py-2.5 text-sm font-semibold rounded-xl border border-[#D8D2C5] bg-white text-[#4B5563] hover:text-[#14284B] hover:border-[#14284B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2.5 text-sm font-semibold rounded-xl border border-[#5F3A1A] bg-[#2D190B] text-[#F2DEC0] hover:border-[#F59E0B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               ← Voltar ao Início
             </button>
@@ -261,13 +254,18 @@ export const DuelView: React.FC<DuelViewProps> = ({
         </div>
 
         {/* Player Name Input shared for Create or Join */}
-        <div className="mt-8 surface-card rounded-2xl p-6">
-          <label
-            htmlFor="duel-player-name"
-            className="block text-sm font-semibold text-[#181B20] mb-2"
-          >
-            Seu Nome de Jogador no Duelo
-          </label>
+        <div className="mt-8 surface-card rounded-3xl p-6">
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <label
+              htmlFor="duel-player-name"
+              className="block text-sm font-semibold text-[#FAF0DC]"
+            >
+              Seu Nome de Jogador no Duelo
+            </label>
+            <span className="inline-flex items-center gap-1.5 text-xs text-[#C8AE8C]">
+              <TitleEmblemIcon titleId={playerTitle} className="w-3.5 h-3.5" />
+            </span>
+          </div>
           <input
             id="duel-player-name"
             type="text"
@@ -279,13 +277,13 @@ export const DuelView: React.FC<DuelViewProps> = ({
               if (duelError) onClearError();
             }}
             placeholder="Digite seu nome (ex.: Daniel Mendes)"
-            className="w-full max-w-md px-4 py-2.5 text-base bg-[#FAF8F4] border border-[#D8D2C5] rounded-xl text-[#181B20] focus:outline-none focus:border-[#14284B] focus:ring-2 focus:ring-[#14284B]/12 transition-all"
+            className="w-full max-w-md px-4 py-3 text-base sanctuary-input rounded-2xl transition-all"
           />
 
           {duelError && (
             <div
               role="alert"
-              className="mt-4 p-3.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-sm text-[#B91C1C]"
+              className="mt-4 p-3.5 rounded-xl bg-[#3A1417] border border-[#EF4444]/50 text-sm text-[#FCA5A5]"
             >
               {duelError}
             </div>
@@ -294,24 +292,24 @@ export const DuelView: React.FC<DuelViewProps> = ({
 
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           {/* Create Duel Room */}
-          <div className="surface-card rounded-2xl overflow-hidden">
+          <div className="surface-card rounded-3xl overflow-hidden">
             <div
-              className="h-1 w-full bg-gradient-to-r from-[#14284B] to-[#B47B2B]"
+              className="h-1 w-full bg-gradient-to-r from-[#593517] via-[#F59E0B] to-[#593517]"
               aria-hidden="true"
             />
             <div className="p-6">
               <div className="flex items-center gap-2.5 mb-2">
-                <Swords className="w-5 h-5 text-[#B47B2B]" />
-                <h2 className="font-display text-xl font-bold text-[#14284B]">
+                <Swords className="w-5 h-5 text-[#F59E0B]" />
+                <h2 className="font-display text-xl font-bold text-[#FAF2E1]">
                   Criar Nova Sala de Duelo
                 </h2>
               </div>
-              <p className="text-sm text-[#4B5563] mb-5">
+              <p className="text-sm text-[#CBB290] mb-5">
                 Escolha o nível das 20 questões e envie o código ou link para seu adversário.
               </p>
 
               <div className="space-y-2.5 mb-6">
-                {(['facil', 'medio', 'dificil'] as const).map((lvl) => (
+                {(['facil', 'medio', 'dificil', 'misto'] as const).map((lvl) => (
                   <button
                     key={lvl}
                     type="button"
@@ -319,21 +317,21 @@ export const DuelView: React.FC<DuelViewProps> = ({
                       playTone('click', muted);
                       setDifficulty(lvl);
                     }}
-                    className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
+                    className={`w-full text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
                       difficulty === lvl
-                        ? 'border-[#14284B] bg-[#F2F5FA] ring-1 ring-[#14284B]/15'
-                        : 'border-[#E5E0D5] bg-[#FAF8F4] hover:border-[#B47B2B]'
+                        ? 'border-[#F59E0B] bg-[#4B280E] ring-1 ring-[#F59E0B]/35'
+                        : 'border-[#593517] bg-[#331C0C] hover:border-[#8E5625]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-sm text-[#14284B]">
+                      <span className="font-semibold text-sm text-[#FAF2E1]">
                         Nível {DIFFICULTY_LABELS[lvl]}
                       </span>
                       {difficulty === lvl && (
-                        <CheckCircle2 className="w-4 h-4 text-[#14284B] shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-[#FDCB35] shrink-0" />
                       )}
                     </div>
-                    <p className="text-xs text-[#4B5563] mt-0.5">
+                    <p className="text-xs text-[#CBB290] mt-0.5">
                       {DIFFICULTY_DESCRIPTIONS[lvl]}
                     </p>
                   </button>
@@ -346,7 +344,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
                   playTone('click', muted);
                   onCreateRoom(playerName, difficulty, getSeenQuestionIds(difficulty));
                 }}
-                className="w-full py-3 px-5 rounded-xl bg-gradient-to-b from-[#1A335E] to-[#14284B] text-white font-semibold text-sm hover:from-[#213F73] hover:to-[#18315C] transition-all cursor-pointer shadow-sm"
+                className="w-full py-3.5 px-5 rounded-2xl gold-cta font-bold text-sm transition-all cursor-pointer"
               >
                 Criar Sala e Aguardar Oponente
               </button>
@@ -354,20 +352,20 @@ export const DuelView: React.FC<DuelViewProps> = ({
           </div>
 
           {/* Join by Code or Open Lobby */}
-          <div className="surface-card rounded-2xl overflow-hidden">
+          <div className="surface-card rounded-3xl overflow-hidden">
             <div
-              className="h-1 w-full bg-gradient-to-r from-[#B47B2B] to-[#14284B]"
+              className="h-1 w-full bg-gradient-to-r from-[#A94A18] via-[#F59E0B] to-[#A94A18]"
               aria-hidden="true"
             />
             <div className="p-6 space-y-6">
               <div>
                 <div className="flex items-center gap-2.5 mb-2">
-                  <Users className="w-5 h-5 text-[#14284B]" />
-                  <h2 className="font-display text-xl font-bold text-[#14284B]">
+                  <Users className="w-5 h-5 text-[#F59E0B]" />
+                  <h2 className="font-display text-xl font-bold text-[#FAF2E1]">
                     Entrar em uma Sala
                   </h2>
                 </div>
-                <p className="text-sm text-[#4B5563] mb-4">
+                <p className="text-sm text-[#CBB290] mb-4">
                   Digite o código de 6 dígitos compartilhado ou escolha uma sala aberta abaixo.
                 </p>
 
@@ -385,24 +383,24 @@ export const DuelView: React.FC<DuelViewProps> = ({
                     value={joinCode}
                     onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                     placeholder="CÓDIGO (ex: A7K92M)"
-                    className="flex-1 px-4 py-2.5 font-mono uppercase tracking-widest text-base bg-[#FAF8F4] border border-[#D8D2C5] rounded-xl text-[#181B20] focus:outline-none focus:border-[#14284B] focus:ring-2 focus:ring-[#14284B]/12"
+                    className="flex-1 px-4 py-3 font-mono uppercase tracking-widest text-base sanctuary-input rounded-2xl"
                   />
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-[#B47B2B] text-white font-semibold text-sm hover:bg-[#9C6822] transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
+                    className="px-5 py-3 rounded-2xl copper-cta font-semibold text-sm transition-all cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Entrar
                   </button>
                 </form>
               </div>
 
-              <div className="pt-5 border-t border-[#E5E0D5]">
-                <h3 className="text-sm font-semibold text-[#14284B] mb-3">
+              <div className="pt-5 border-t border-[#4E2E14]">
+                <h3 className="text-sm font-semibold text-[#FAF0DC] mb-3">
                   Salas Abertas Aguardando Adversário ({openRooms.length})
                 </h3>
 
                 {openRooms.length === 0 ? (
-                  <div className="py-7 px-4 rounded-xl bg-[#FAF8F4] border border-dashed border-[#D8D2C5] text-center text-sm text-[#6B7280]">
+                  <div className="py-7 px-4 rounded-2xl bg-[#201106] border border-dashed border-[#593517] text-center text-sm text-[#B89872]">
                     Nenhuma sala aberta no momento. Crie uma sala ao lado ou abra uma segunda aba para duelar!
                   </div>
                 ) : (
@@ -410,14 +408,17 @@ export const DuelView: React.FC<DuelViewProps> = ({
                     {openRooms.map((rm) => (
                       <div
                         key={rm.roomCode}
-                        className="flex items-center justify-between gap-4 p-3.5 rounded-xl border border-[#E5E0D5] bg-[#FAF8F4]"
+                        className="flex items-center justify-between gap-4 p-3.5 rounded-2xl border border-[#593517] bg-[#331C0C]"
                       >
                         <div>
-                          <div className="font-semibold text-sm text-[#181B20]">
+                          <div className="font-semibold text-sm text-[#FAF2E1]">
                             {rm.hostName}
                           </div>
-                          <div className="text-xs text-[#6B7280] mt-0.5">
-                            Código <span className="font-mono font-semibold text-[#14284B]">{rm.roomCode}</span>
+                          <div className="text-xs text-[#CBB290] mt-0.5">
+                            Código{' '}
+                            <span className="font-mono font-semibold text-[#FDCB35]">
+                              {rm.roomCode}
+                            </span>
                             <span aria-hidden="true"> · </span>
                             Nível {DIFFICULTY_LABELS[rm.difficulty]}
                           </div>
@@ -428,7 +429,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
                             playTone('click', muted);
                             onJoinRoom(rm.roomCode, playerName, getSeenQuestionIds(rm.difficulty));
                           }}
-                          className="px-4 py-2 rounded-lg bg-[#14284B] text-white text-xs font-semibold hover:bg-[#1E3A6E] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                          className="px-4 py-2 rounded-xl gold-cta text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0"
                         >
                           Desafiar
                         </button>
@@ -456,36 +457,26 @@ export const DuelView: React.FC<DuelViewProps> = ({
         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
         className="max-w-2xl mx-auto px-4 sm:px-6 py-12"
       >
-        <div className="surface-card rounded-2xl overflow-hidden text-center">
-          <div className="sapphire-panel p-8 text-white">
-            <div className="w-20 h-20 rounded-2xl overflow-hidden border border-[#B47B2B]/40 bg-[#0D1B33] mx-auto mb-4 shadow-md flex items-center justify-center">
-              {!crestFailed ? (
-                <img
-                  src="/src/assets/images/duel_crest_emblem_1795857071505.jpg"
-                  alt="Emblema da Sala de Duelo"
-                  referrerPolicy="no-referrer"
-                  onError={() => setCrestFailed(true)}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <Swords className="w-8 h-8 text-[#FBBF24]" />
-              )}
+        <div className="surface-card rounded-3xl overflow-hidden text-center">
+          <div className="sapphire-panel p-8 text-[#FAF0DC]">
+            <div className="w-16 h-16 rounded-2xl border border-[#F59E0B]/40 bg-[#4A280E] mx-auto mb-4 shadow-md flex items-center justify-center">
+              <Swords className="w-8 h-8 text-[#FDCB35]" />
             </div>
-            <div className="text-xs font-medium text-slate-300 mb-1.5">
+            <div className="text-xs font-medium text-[#D6C1A6] mb-1.5">
               Sala de Duelo Criada · Nível {DIFFICULTY_LABELS[duelRoom.difficulty]} · 20 Questões
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FAF2E1]">
               Aguardando o Segundo Jogador
             </h1>
-            <p className="text-sm text-slate-200 mt-2 max-w-md mx-auto">
+            <p className="text-sm text-[#DFCCB3] mt-2 max-w-md mx-auto">
               Compartilhe o código abaixo ou copie o link direto para que seu adversário entre na mesma partida.
             </p>
           </div>
 
-          <div className="p-8 bg-white">
-            <div className="mb-7 py-5 px-8 rounded-2xl bg-[#FAF8F4] border border-[#D8D2C5] inline-block">
-              <div className="text-xs font-medium text-[#6B7280] mb-1">Código da Sala</div>
-              <div className="font-mono text-4xl font-bold tracking-[0.22em] text-[#14284B]">
+          <div className="p-8 bg-[#271509]">
+            <div className="mb-7 py-5 px-8 rounded-2xl bg-[#341C0C] border border-[#6E421B] inline-block">
+              <div className="text-xs font-medium text-[#C8AE8C] mb-1">Código da Sala</div>
+              <div className="font-mono text-4xl font-bold tracking-[0.22em] text-[#FDCB35]">
                 {duelRoom.roomCode}
               </div>
             </div>
@@ -494,7 +485,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleCopyInviteLink(duelRoom.roomCode)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-b from-[#1A335E] to-[#14284B] text-white text-sm font-semibold hover:from-[#213F73] hover:to-[#18315C] transition-all cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl gold-cta text-sm font-bold transition-all cursor-pointer"
               >
                 {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 {copiedLink ? 'Link de Convite Copiado!' : 'Copiar Link do Duelo'}
@@ -502,7 +493,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
               <button
                 type="button"
                 onClick={onLeaveRoom}
-                className="px-4 py-2.5 rounded-xl border border-[#D8D2C5] text-sm font-semibold text-[#4B5563] hover:text-[#B91C1C] transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-[#5F3A1A] bg-[#2D190B] text-sm font-semibold text-[#CBB290] hover:text-[#FCA5A5] transition-colors cursor-pointer"
               >
                 Cancelar Sala
               </button>
@@ -517,27 +508,17 @@ export const DuelView: React.FC<DuelViewProps> = ({
   if (duelRoom.status === 'COUNTDOWN') {
     return (
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-16">
-        <div className="sapphire-panel rounded-2xl p-8 sm:p-10 text-center text-white">
-          <div className="w-16 h-16 rounded-2xl overflow-hidden border border-[#B47B2B]/40 bg-[#0D1B33] mx-auto mb-4 shadow-md flex items-center justify-center">
-            {!crestFailed ? (
-              <img
-                src="/src/assets/images/duel_crest_emblem_1795857071505.jpg"
-                alt="Emblema do Duelo"
-                referrerPolicy="no-referrer"
-                onError={() => setCrestFailed(true)}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <Swords className="w-7 h-7 text-[#FBBF24]" />
-            )}
+        <div className="sapphire-panel rounded-3xl border border-[#6E421B] p-8 sm:p-10 text-center text-[#FAF0DC]">
+          <div className="w-16 h-16 rounded-2xl border border-[#F59E0B]/40 bg-[#4A280E] mx-auto mb-4 shadow-md flex items-center justify-center">
+            <Swords className="w-7 h-7 text-[#FDCB35]" />
           </div>
-          <div className="text-xs font-medium text-slate-300 mb-2">
+          <div className="text-xs font-medium text-[#D6C1A6] mb-2">
             Sala {duelRoom.roomCode} · Nível {DIFFICULTY_LABELS[duelRoom.difficulty]}
           </div>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
-            {me?.name} <span className="text-[#FBBF24]">×</span> {opponent?.name}
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#FAF2E1]">
+            {me?.name} <span className="text-[#FDCB35]">×</span> {opponent?.name}
           </h2>
-          <p className="text-sm text-slate-200 mt-2">
+          <p className="text-sm text-[#DFCCB3] mt-2">
             As mesmas 20 questões vão começar. Quem acertar primeiro ganha o ponto e avança!
           </p>
           <AnimatePresence mode="wait">
@@ -547,7 +528,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.7 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-8 font-mono text-7xl font-bold text-[#FCD34D] tabular-nums"
+              className="mt-8 font-mono text-7xl font-bold text-[#FDCB35] tabular-nums"
             >
               {duelRoom.countdownSeconds}
             </motion.div>
@@ -571,36 +552,26 @@ export const DuelView: React.FC<DuelViewProps> = ({
           initial={{ opacity: 0, scale: 0.98, y: 8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="surface-card rounded-2xl overflow-hidden"
+          className="surface-card rounded-3xl overflow-hidden"
         >
-          <div className="sapphire-panel p-6 sm:p-8 text-white">
+          <div className="sapphire-panel p-6 sm:p-8 text-[#FAF0DC]">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="flex items-start gap-4">
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border border-[#B47B2B]/45 bg-[#0D1B33] shrink-0 flex items-center justify-center shadow-md">
-                  {!crestFailed ? (
-                    <img
-                      src="/src/assets/images/duel_crest_emblem_1795857071505.jpg"
-                      alt="Troféu de Duelo"
-                      referrerPolicy="no-referrer"
-                      onError={() => setCrestFailed(true)}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <Trophy className="w-7 h-7 text-[#FBBF24]" />
-                  )}
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border border-[#F59E0B]/45 bg-[#4A280E] shrink-0 flex items-center justify-center shadow-md">
+                  <Trophy className="w-7 h-7 text-[#FDCB35]" />
                 </div>
                 <div>
-                  <div className="text-xs font-medium text-slate-300 mb-1">
+                  <div className="text-xs font-medium text-[#D6C1A6] mb-1">
                     Duelo Encerrado · Sala {duelRoom.roomCode} · Nível {DIFFICULTY_LABELS[duelRoom.difficulty]}
                   </div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-white flex items-center gap-2.5">
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FAF2E1] flex items-center gap-2.5">
                     {isDraw
                       ? 'Empate Técnico no Duelo!'
                       : iWon
                       ? `Vitória de ${me?.name}!`
                       : `Vitória de ${opponent?.name}!`}
                   </h1>
-                  <p className="text-sm text-slate-200 mt-1">
+                  <p className="text-sm text-[#DFCCB3] mt-1">
                     As duas pontuações foram salvas automaticamente no Placar Online.
                   </p>
                 </div>
@@ -613,7 +584,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
                     playTone('click', muted);
                     onRematch();
                   }}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B47B2B] text-white text-sm font-semibold hover:bg-[#C68B33] transition-colors cursor-pointer shadow-sm whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl gold-cta text-sm font-bold transition-all cursor-pointer whitespace-nowrap"
                 >
                   <RotateCcw className="w-4 h-4" />
                   Revanche (20 Questões)
@@ -621,14 +592,14 @@ export const DuelView: React.FC<DuelViewProps> = ({
                 <button
                   type="button"
                   onClick={onGoLeaderboard}
-                  className="px-4 py-2.5 rounded-xl border border-white/25 bg-white/10 text-white text-sm font-semibold hover:bg-white/20 transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-4 py-2.5 rounded-xl border border-[#6E421B] bg-[#2D190B] text-[#FAF0DC] text-sm font-semibold hover:border-[#F59E0B] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Placar Online
                 </button>
                 <button
                   type="button"
                   onClick={onLeaveRoom}
-                  className="px-4 py-2.5 rounded-xl border border-white/20 text-slate-200 text-sm font-semibold hover:text-white hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-4 py-2.5 rounded-xl border border-[#593517] text-[#CBB290] text-sm font-semibold hover:text-[#FAF0DC] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Sair
                 </button>
@@ -636,39 +607,39 @@ export const DuelView: React.FC<DuelViewProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#ECE7DC] bg-white">
+          <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#4E2E14] bg-[#271509]">
             {duelRoom.players.map((p) => {
               const isMe = p.id === myPlayerId;
               const isWinner = !isDraw && p.points === Math.max(myPoints, oppPoints);
               return (
                 <div
                   key={p.id}
-                  className={`p-6 ${isWinner ? 'bg-[#FDFBF6]' : 'bg-white'}`}
+                  className={`p-6 ${isWinner ? 'bg-[#331C0C]' : 'bg-[#271509]'}`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#6B7280]">
+                    <span className="text-xs font-medium text-[#B89872]">
                       {isMe ? 'Você' : 'Adversário'}
                     </span>
                     {isWinner && (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B47B2B]">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#FDCB35]">
                         <Trophy className="w-3.5 h-3.5" />
                         Vencedor
                       </span>
                     )}
                   </div>
-                  <div className="font-display text-xl font-bold text-[#14284B] mt-0.5">
+                  <div className="font-display text-xl font-bold text-[#FAF2E1] mt-0.5">
                     {p.name}
                   </div>
                   <div className="mt-4 flex items-baseline gap-8">
                     <div>
-                      <div className="text-xs text-[#6B7280]">Pontos (Questões ganhas)</div>
-                      <div className="font-mono text-3xl font-bold text-[#B47B2B] tabular-nums mt-0.5">
+                      <div className="text-xs text-[#B89872]">Pontos (Questões ganhas)</div>
+                      <div className="font-mono text-3xl font-bold text-[#FDCB35] tabular-nums mt-0.5">
                         {p.points}
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-[#6B7280]">Pontuação Ranking</div>
-                      <div className="font-mono text-2xl font-semibold text-[#14284B] tabular-nums mt-0.5">
+                      <div className="text-xs text-[#B89872]">Pontuação Ranking</div>
+                      <div className="font-mono text-2xl font-semibold text-[#FAF0DC] tabular-nums mt-0.5">
                         {p.score.toLocaleString('pt-BR')}
                       </div>
                     </div>
@@ -703,23 +674,23 @@ export const DuelView: React.FC<DuelViewProps> = ({
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
       {/* Dual Scoreboard Header */}
-      <div className="sapphire-panel text-white rounded-2xl p-5 sm:p-6 mb-6 relative">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-4 border-b border-white/15 text-xs text-slate-300">
+      <div className="sapphire-panel border border-[#6E421B] text-[#FAF0DC] rounded-3xl p-5 sm:p-6 mb-6 relative">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-4 border-b border-white/10 text-xs text-[#CBB290]">
           <span>
-            Sala <strong className="font-mono text-white">{duelRoom.roomCode}</strong>
+            Sala <strong className="font-mono text-[#FAF2E1]">{duelRoom.roomCode}</strong>
             <span aria-hidden="true"> · </span>
             Nível {DIFFICULTY_LABELS[duelRoom.difficulty]}
           </span>
 
           <div className="flex items-center gap-4">
-            <span className="font-mono font-semibold text-white tabular-nums">
+            <span className="font-mono font-semibold text-[#FAF2E1] tabular-nums">
               Questão {String(duelRoom.currentQuestionIndex + 1).padStart(2, '0')} / {duelRoom.totalQuestions}
             </span>
             <motion.span
               animate={isUrgent ? { scale: [1, 1.12, 1] } : { scale: 1 }}
               transition={{ duration: 0.45 }}
               className={`font-mono tabular-nums font-semibold ${
-                isUrgent ? 'text-[#FCA5A5]' : 'text-[#FCD34D]'
+                isUrgent ? 'text-[#FCA5A5]' : 'text-[#FDCB35]'
               }`}
             >
               {isResult ? 'Próxima...' : `${secondsLeft}s`}
@@ -728,7 +699,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
               type="button"
               onClick={onToggleMute}
               aria-label={muted ? 'Ativar sons' : 'Silenciar sons'}
-              className="text-slate-300 hover:text-white cursor-pointer transition-colors"
+              className="text-[#C8AE8C] hover:text-[#FDCB35] cursor-pointer transition-colors"
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
@@ -737,7 +708,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
 
         <div className="grid grid-cols-2 sm:grid-cols-[1fr_auto_1fr] gap-4 items-center relative">
           <div className="relative">
-            <div className="text-xs text-slate-300">
+            <div className="text-xs text-[#CBB290]">
               {me?.name ?? 'Você'} (Você)
             </div>
             <motion.div
@@ -745,10 +716,10 @@ export const DuelView: React.FC<DuelViewProps> = ({
               initial={{ scale: 1.15 }}
               animate={{ scale: 1 }}
               transition={{ duration: 0.25 }}
-              className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-white mt-0.5"
+              className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-[#FAF2E1] mt-0.5"
             >
               {me?.points ?? 0}{' '}
-              <span className="text-xs font-normal text-slate-300">pts</span>
+              <span className="text-xs font-normal text-[#B89872]">pts</span>
             </motion.div>
             <AnimatePresence>
               {isResult && resolution?.winnerId === myPlayerId && (
@@ -756,7 +727,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: -10 }}
                   exit={{ opacity: 0 }}
-                  className="pointer-events-none absolute -top-2 left-20 font-mono text-xs font-bold text-[#6EE7B7]"
+                  className="pointer-events-none absolute -top-2 left-20 font-mono text-xs font-bold text-[#4ADE80]"
                 >
                   +1 Ponto!
                 </motion.div>
@@ -770,23 +741,13 @@ export const DuelView: React.FC<DuelViewProps> = ({
           </div>
 
           <div className="hidden sm:flex items-center justify-center">
-            <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#B47B2B]/40 bg-[#0D1B33] flex items-center justify-center shadow-sm">
-              {!crestFailed ? (
-                <img
-                  src="/src/assets/images/duel_crest_emblem_1795857071505.jpg"
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  onError={() => setCrestFailed(true)}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <Swords className="w-5 h-5 text-[#FBBF24]" />
-              )}
+            <div className="w-11 h-11 rounded-xl border border-[#F59E0B]/40 bg-[#4A280E] flex items-center justify-center shadow-sm">
+              <Swords className="w-5 h-5 text-[#FDCB35]" />
             </div>
           </div>
 
           <div className="text-right relative">
-            <div className="text-xs text-slate-300">
+            <div className="text-xs text-[#CBB290]">
               {opponent?.name ?? 'Oponente'}
               {opponent && !opponent.connected ? ' (desconectado)' : ''}
             </div>
@@ -795,10 +756,10 @@ export const DuelView: React.FC<DuelViewProps> = ({
               initial={{ scale: 1.15 }}
               animate={{ scale: 1 }}
               transition={{ duration: 0.25 }}
-              className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-[#FCD34D] mt-0.5"
+              className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-[#FDCB35] mt-0.5"
             >
               {opponent?.points ?? 0}{' '}
-              <span className="text-xs font-normal text-slate-300">pts</span>
+              <span className="text-xs font-normal text-[#B89872]">pts</span>
             </motion.div>
             {opponent?.lockedWrong && !isResult && (
               <div className="text-xs text-[#FCA5A5] mt-0.5">
@@ -809,10 +770,10 @@ export const DuelView: React.FC<DuelViewProps> = ({
         </div>
 
         {/* Question Timer Progress */}
-        <div className="w-full h-1.5 bg-white/15 rounded-full overflow-hidden mt-4">
+        <div className="w-full h-1.5 bg-[#1F1006] rounded-full overflow-hidden mt-4">
           <div
             className={`h-full transition-all duration-300 rounded-full ${
-              isUrgent ? 'bg-[#EF4444]' : 'bg-gradient-to-r from-[#B47B2B] to-[#FCD34D]'
+              isUrgent ? 'bg-[#EF4444]' : 'bg-gradient-to-r from-[#B47B2B] to-[#FDCB35]'
             }`}
             style={{ width: `${isResult ? 100 : (secondsLeft / 25) * 100}%` }}
           />
@@ -827,17 +788,17 @@ export const DuelView: React.FC<DuelViewProps> = ({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          className="surface-card rounded-2xl p-6 sm:p-8"
+          className="surface-card rounded-3xl p-6 sm:p-8"
         >
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#6B7280] mb-3">
-            <span className="text-[#14284B] font-semibold">{q.book}</span>
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#B89872] mb-3">
+            <span className="text-[#FDCB35] font-semibold">{q.book}</span>
             <span aria-hidden="true">·</span>
             <span>{q.testament}</span>
             <span aria-hidden="true">·</span>
             <span>{q.category}</span>
           </div>
 
-          <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#181B20] leading-snug mb-6 [text-wrap:balance]">
+          <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#FAF2E1] leading-snug mb-6 [text-wrap:balance]">
             {q.question}
           </h2>
 
@@ -845,50 +806,50 @@ export const DuelView: React.FC<DuelViewProps> = ({
             {q.options.map((opt, idx) => {
               const isMyChoice = me?.selectedIndex === idx;
               let btnClass =
-                'group border-[#E5E0D5] bg-[#FAF8F4] hover:border-[#14284B] hover:bg-white hover:shadow-xs text-[#181B20]';
+                'group border-[#5E3818] bg-[#341C0C] hover:border-[#F59E0B] hover:bg-[#41230E] text-[#FAF0DC]';
               let letterClass =
-                'bg-[#ECE8DF] text-[#14284B] group-hover:bg-[#14284B] group-hover:text-white';
+                'bg-[#4C2A10] text-[#FDCB35] group-hover:bg-[#F59E0B] group-hover:text-[#241204]';
               let tag: React.ReactNode = null;
               let animateProps: { x?: number[]; scale?: number[] } = {};
 
               if (isResult && resolution) {
                 if (idx === resolution.correctIndex) {
                   btnClass =
-                    'border-[#15803D] bg-[#ECFDF5] text-[#14532D] font-medium shadow-xs';
-                  letterClass = 'bg-[#15803D] text-white';
+                    'border-[#22C55E] bg-[#102E1C] text-[#DCFCE7] font-medium shadow-xs';
+                  letterClass = 'bg-[#22C55E] text-[#052E16]';
                   animateProps = { scale: [1, 1.015, 1] };
                   tag = (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D] shrink-0">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4ADE80] shrink-0">
                       <CheckCircle2 className="w-4 h-4" />
                       Resposta correta
                     </span>
                   );
                 } else if (isMyChoice) {
-                  btnClass = 'border-[#B91C1C] bg-[#FEF2F2] text-[#7F1D1D]';
-                  letterClass = 'bg-[#B91C1C] text-white';
+                  btnClass = 'border-[#EF4444] bg-[#3B1316] text-[#FEE2E2]';
+                  letterClass = 'bg-[#EF4444] text-white';
                   tag = (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] shrink-0">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#FCA5A5] shrink-0">
                       <XCircle className="w-4 h-4" />
                       Sua escolha
                     </span>
                   );
                 } else {
-                  btnClass = 'border-[#EAE6DD] bg-white text-[#9CA3AF] opacity-70';
-                  letterClass = 'bg-[#F3F1EC] text-[#9CA3AF]';
+                  btnClass = 'border-[#4A2B12] bg-[#241307] text-[#8E7356] opacity-70';
+                  letterClass = 'bg-[#341C0C] text-[#8E7356]';
                 }
               } else if (iAmLockedWrong && isMyChoice) {
-                btnClass = 'border-[#B91C1C] bg-[#FEF2F2] text-[#7F1D1D]';
-                letterClass = 'bg-[#B91C1C] text-white';
+                btnClass = 'border-[#EF4444] bg-[#3B1316] text-[#FEE2E2]';
+                letterClass = 'bg-[#EF4444] text-white';
                 animateProps = { x: [0, -7, 7, -5, 5, 0] };
                 tag = (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] shrink-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#FCA5A5] shrink-0">
                     <XCircle className="w-4 h-4" />
                     Incorreta
                   </span>
                 );
               } else if (!canClickOptions) {
-                btnClass = 'border-[#EAE6DD] bg-[#FAF8F4] text-[#9CA3AF] opacity-75';
-                letterClass = 'bg-[#F3F1EC] text-[#9CA3AF]';
+                btnClass = 'border-[#4A2B12] bg-[#241307] text-[#8E7356] opacity-75';
+                letterClass = 'bg-[#341C0C] text-[#8E7356]';
               }
 
               return (
@@ -901,7 +862,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
                   whileHover={canClickOptions ? { scale: 1.005 } : undefined}
                   whileTap={canClickOptions ? { scale: 0.99 } : undefined}
                   transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                  className={`w-full text-left border rounded-xl px-4 py-3.5 min-h-[56px] flex items-center justify-between gap-4 transition-all ${
+                  className={`w-full text-left border rounded-2xl px-4 py-3.5 min-h-[56px] flex items-center justify-between gap-4 transition-all ${
                     canClickOptions ? 'cursor-pointer' : 'cursor-default'
                   } ${btnClass}`}
                 >
@@ -924,7 +885,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
             <motion.div
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mt-5 p-3.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-sm text-[#B91C1C]"
+              className="mt-5 p-3.5 rounded-2xl bg-[#3A1417] border border-[#EF4444]/50 text-sm text-[#FCA5A5]"
             >
               Você errou esta tentativa. Aguardando {opponent?.name ?? 'o adversário'} responder ou encerrar o tempo para revelar a correta e avançar...
             </motion.div>
@@ -935,12 +896,12 @@ export const DuelView: React.FC<DuelViewProps> = ({
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className={`mt-5 p-4 rounded-xl border text-sm font-medium flex items-center justify-between gap-4 ${
+              className={`mt-5 p-4 rounded-2xl border text-sm font-medium flex items-center justify-between gap-4 ${
                 resolution.winnerId === myPlayerId
-                  ? 'bg-[#ECFDF5] border-[#BBF7D0] text-[#15803D]'
+                  ? 'bg-[#102E1C] border-[#22C55E]/60 text-[#86EFAC]'
                   : resolution.winnerId
-                  ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
-                  : 'bg-[#FAF8F4] border-[#E5E0D5] text-[#14284B]'
+                  ? 'bg-[#3A1417] border-[#EF4444]/50 text-[#FCA5A5]'
+                  : 'bg-[#341C0C] border-[#6E421B] text-[#FAF0DC]'
               }`}
             >
               <span>

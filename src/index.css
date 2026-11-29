@@ -9,14 +9,16 @@
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-color: #F7F5F0;
-    background-image: radial-gradient(
-      ellipse 85% 45% at 50% -8%,
-      rgba(180, 123, 43, 0.09),
-      transparent 70%
-    );
+    background-color: #160C04;
+    background-image:
+      radial-gradient(
+        ellipse 80% 42% at 50% -4%,
+        rgba(217, 138, 28, 0.2),
+        transparent 72%
+      ),
+      linear-gradient(180deg, #1A0E05 0%, #140B04 55%, #190E05 100%);
     background-attachment: fixed;
-    color: #181B20;
+    color: #FAF0DC;
   }
 
   h1,
@@ -32,16 +34,54 @@
 }
 
 .surface-card {
-  background-color: #FFFFFF;
-  border: 1px solid #E5E0D5;
+  background-color: #271509;
+  border: 1px solid #593517;
   box-shadow:
-    0 1px 2px rgba(20, 40, 75, 0.04),
-    0 12px 32px -14px rgba(20, 40, 75, 0.08);
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    0 20px 44px -18px rgba(0, 0, 0, 0.78);
 }
 
 .sapphire-panel {
-  background: linear-gradient(135deg, #0D1B33 0%, #162B4E 100%);
+  background: linear-gradient(135deg, #2E180A 0%, #44240E 100%);
+  border-bottom: 1px solid #6E421B;
   box-shadow:
-    0 1px 2px rgba(13, 27, 51, 0.18),
-    0 16px 36px -14px rgba(13, 27, 51, 0.32);
+    0 2px 6px rgba(0, 0, 0, 0.3),
+    0 18px 36px -14px rgba(0, 0, 0, 0.65);
+}
+
+.sanctuary-input {
+  background-color: #361E0D;
+  border: 1px solid #6D421B;
+  color: #FAF0DC;
+}
+
+.sanctuary-input::placeholder {
+  color: #9C7855;
+}
+
+.sanctuary-input:focus {
+  outline: none;
+  border-color: #F59E0B;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+}
+
+.gold-cta {
+  background: linear-gradient(180deg, #FDCB35 0%, #F59E0B 100%);
+  color: #261304;
+  box-shadow: 0 10px 28px -8px rgba(245, 158, 11, 0.48);
+}
+
+.gold-cta:hover:not(:disabled) {
+  background: linear-gradient(180deg, #FDD556 0%, #FBAD18 100%);
+}
+
+.copper-cta {
+  background: linear-gradient(180deg, #A94A18 0%, #89370E 100%);
+  border: 1px solid rgba(217, 119, 54, 0.35);
+  color: #FFF7EB;
+  box-shadow: 0 8px 20px -8px rgba(137, 55, 14, 0.6);
+}
+
+.copper-cta:hover:not(:disabled) {
+  background: linear-gradient(180deg, #BC531C 0%, #983E12 100%);
 }

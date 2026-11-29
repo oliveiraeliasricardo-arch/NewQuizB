@@ -16,7 +16,7 @@ interface Particle {
   alpha: number;
 }
 
-const COLORS = ['#B47B2B', '#14284B', '#15803D', '#D97706', '#2563EB'];
+const COLORS = ['#FDCB35', '#FAF0DC', '#4ADE80', '#F59E0B', '#60A5FA'];
 
 export const CelebrationCanvas: React.FC<CelebrationCanvasProps> = ({ active }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);

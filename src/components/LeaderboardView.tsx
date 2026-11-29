@@ -41,12 +41,12 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
       className="max-w-5xl mx-auto px-4 sm:px-6 py-10"
     >
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E5E0D5]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#4E2E14]">
         <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-[#4B5563] mb-2">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#CBB290] mb-2">
             <span
               className={`w-2 h-2 rounded-full ${
-                connected ? 'bg-[#15803D]' : 'bg-[#D97706]'
+                connected ? 'bg-[#34D399]' : 'bg-[#FBBF24]'
               }`}
               aria-hidden="true"
             />
@@ -58,10 +58,10 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 : 'Reconectando ao placar ao vivo...'}
             </span>
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#14284B] [text-wrap:balance]">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#FAF2E1] [text-wrap:balance]">
             Placar Online de Classificação
           </h1>
-          <p className="text-sm sm:text-base text-[#4B5563] mt-1">
+          <p className="text-sm sm:text-base text-[#CBB290] mt-1">
             Posições atualizadas automaticamente ao término de cada partida solo ou duelo 1×1.
           </p>
         </div>
@@ -70,21 +70,21 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           <button
             type="button"
             onClick={onGoHome}
-            className="px-4 py-2.5 text-sm font-semibold rounded-xl border border-[#D8D2C5] bg-white text-[#4B5563] hover:text-[#14284B] hover:border-[#14284B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2.5 text-sm font-semibold rounded-xl border border-[#5F3A1A] bg-[#2D190B] text-[#F2DEC0] hover:border-[#B47B2B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Início
           </button>
           <button
             type="button"
             onClick={onStartSolo}
-            className="px-4 py-2.5 text-sm font-semibold rounded-xl bg-gradient-to-b from-[#1A335E] to-[#14284B] text-white hover:from-[#213F73] hover:to-[#18315C] transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+            className="px-4 py-2.5 text-sm font-bold rounded-xl gold-cta transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
             Jogar Quiz Solo
           </button>
           <button
             type="button"
             onClick={onGoDuel}
-            className="px-4 py-2.5 text-sm font-semibold rounded-xl border border-[#14284B] bg-white text-[#14284B] hover:bg-[#F2EFE8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2.5 text-sm font-semibold rounded-xl copper-cta transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
             Ir para Duelo
           </button>
@@ -93,16 +93,16 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
 
       {/* Filters */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-1 p-1 bg-[#EFECE4] rounded-xl">
-          {(['all', 'facil', 'medio', 'dificil'] as const).map((d) => (
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#2D190B] border border-[#593517] rounded-xl">
+          {(['all', 'facil', 'medio', 'dificil', 'misto'] as const).map((d) => (
             <button
               key={d}
               type="button"
               onClick={() => setDiffFilter(d)}
               className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 diffFilter === d
-                  ? 'bg-white text-[#14284B] shadow-xs ring-1 ring-[#14284B]/10'
-                  : 'text-[#4B5563] hover:text-[#14284B]'
+                  ? 'bg-[#542C10] text-[#FDCB35] ring-1 ring-[#F59E0B]/35'
+                  : 'text-[#C8AE8C] hover:text-[#FAF0DC]'
               }`}
             >
               {d === 'all' ? 'Todos os Níveis' : DIFFICULTY_LABELS[d]}
@@ -110,7 +110,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           ))}
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-[#EFECE4] rounded-xl">
+        <div className="flex items-center gap-1 p-1 bg-[#2D190B] border border-[#593517] rounded-xl">
           {(['all', 'solo', 'duel'] as const).map((m) => (
             <button
               key={m}
@@ -118,8 +118,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
               onClick={() => setModeFilter(m)}
               className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 modeFilter === m
-                  ? 'bg-white text-[#14284B] shadow-xs ring-1 ring-[#14284B]/10'
-                  : 'text-[#4B5563] hover:text-[#14284B]'
+                  ? 'bg-[#542C10] text-[#FDCB35] ring-1 ring-[#F59E0B]/35'
+                  : 'text-[#C8AE8C] hover:text-[#FAF0DC]'
               }`}
             >
               {m === 'all' ? 'Todos os Modos' : m === 'solo' ? 'Solo (20q)' : 'Duelo 1×1'}
@@ -132,11 +132,11 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       <div className="mt-6 surface-card rounded-2xl overflow-hidden">
         {filtered.length === 0 ? (
           <div className="py-16 px-6 text-center">
-            <Trophy className="w-10 h-10 text-[#B47B2B] mx-auto mb-3" />
-            <h2 className="font-display text-xl font-semibold text-[#14284B]">
+            <Trophy className="w-10 h-10 text-[#F59E0B] mx-auto mb-3" />
+            <h2 className="font-display text-xl font-semibold text-[#FAF2E1]">
               Nenhuma pontuação registrada neste filtro ainda
             </h2>
-            <p className="text-sm text-[#4B5563] mt-1 max-w-md mx-auto">
+            <p className="text-sm text-[#CBB290] mt-1 max-w-md mx-auto">
               Conclua uma rodada de 20 questões no modo Solo ou no Duelo 1×1 para gravar seu nome no placar online.
             </p>
           </div>
@@ -144,7 +144,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E5E0D5] bg-[#FAF8F4] text-xs font-semibold text-[#4B5563]">
+                <tr className="border-b border-[#4E2E14] bg-[#201106] text-xs font-semibold text-[#C8AE8C]">
                   <th className="py-3.5 px-4 w-20">Posição</th>
                   <th className="py-3.5 px-4">Jogador</th>
                   <th className="py-3.5 px-4">Modo</th>
@@ -155,50 +155,50 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                   <th className="py-3.5 px-4 text-right">Registro</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EFECE4] text-sm">
+              <tbody className="divide-y divide-[#422610] text-sm">
                 {filtered.map((entry, idx) => {
                   const pos = idx + 1;
                   return (
                     <tr
                       key={entry.id}
                       className={`transition-colors ${
-                        pos === 1 ? 'bg-[#FDFBF6]' : 'hover:bg-[#FAF8F4]'
+                        pos === 1 ? 'bg-[#351D0C]/70' : 'hover:bg-[#311A0B]'
                       }`}
                     >
                       <td className="py-3.5 px-4 font-mono font-semibold tabular-nums">
                         <span
                           className={
                             pos === 1
-                              ? 'text-[#B47B2B]'
+                              ? 'text-[#FDCB35]'
                               : pos === 2
-                              ? 'text-[#14284B]'
+                              ? 'text-[#E5E7EB]'
                               : pos === 3
-                              ? 'text-[#8B5E34]'
-                              : 'text-[#6B7280]'
+                              ? 'text-[#F59E0B]'
+                              : 'text-[#A88967]'
                           }
                         >
                           #{String(pos).padStart(2, '0')}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 font-semibold text-[#181B20]">
+                      <td className="py-3.5 px-4 font-semibold text-[#FAF2E1]">
                         {entry.playerName}
                       </td>
-                      <td className="py-3.5 px-4 text-[#4B5563]">
+                      <td className="py-3.5 px-4 text-[#D6C1A6]">
                         {entry.mode === 'duel' ? 'Duelo 1×1' : 'Solo'}
                       </td>
-                      <td className="py-3.5 px-4 text-[#4B5563]">
+                      <td className="py-3.5 px-4 text-[#D6C1A6]">
                         {DIFFICULTY_LABELS[entry.difficulty]}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#181B20]">
+                      <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#FAF0DC]">
                         {entry.correctCount}/{entry.totalQuestions}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono font-semibold tabular-nums text-[#14284B]">
+                      <td className="py-3.5 px-4 text-right font-mono font-semibold tabular-nums text-[#FDCB35]">
                         {entry.score.toLocaleString('pt-BR')} pts
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#6B7280]">
+                      <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#B89872]">
                         {formatDurationMs(entry.durationMs)}
                       </td>
-                      <td className="py-3.5 px-4 text-right text-xs text-[#6B7280] whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-right text-xs text-[#A88967] whitespace-nowrap">
                         {formatRelativeDate(entry.createdAt)}
                       </td>
                     </tr>

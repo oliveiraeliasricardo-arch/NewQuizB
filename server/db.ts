@@ -187,7 +187,10 @@ export function drawNonRepeatingQuestions(options: {
     )
   );
 
-  const pool = cachedQuestions.filter((q) => q.difficulty === difficulty);
+  const pool =
+    difficulty === 'misto'
+      ? [...cachedQuestions]
+      : cachedQuestions.filter((q) => q.difficulty === difficulty);
   const poolIdSet = new Set(pool.map((q) => q.id));
 
   // Track seen_at timestamps so if a cycle resets we pick oldest-seen first
@@ -321,7 +324,12 @@ export function drawRandomQuestions(difficulty: Difficulty, count = 20): Questio
 }
 
 export function getBankStats(onlinePlayers: number, openDuelRooms: number): BankStats {
-  const byDifficulty: Record<Difficulty, number> = { facil: 0, medio: 0, dificil: 0 };
+  const byDifficulty: Record<Difficulty, number> = {
+    facil: 0,
+    medio: 0,
+    dificil: 0,
+    misto: cachedQuestions.length,
+  };
   const byTestament: Record<Testament, number> = {
     'Antigo Testamento': 0,
     'Novo Testamento': 0,

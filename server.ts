@@ -29,7 +29,7 @@ interface SoloSession {
   finished: boolean;
 }
 
-const VALID_DIFFICULTIES = new Set<Difficulty>(['facil', 'medio', 'dificil']);
+const VALID_DIFFICULTIES = new Set<Difficulty>(['facil', 'medio', 'dificil', 'misto']);
 
 function sanitizePlayerName(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;

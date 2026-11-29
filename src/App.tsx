@@ -7,10 +7,16 @@ import { LeaderboardView } from './components/LeaderboardView.tsx';
 import { SoloQuizView } from './components/SoloQuizView.tsx';
 import { type AppView, TopBar } from './components/TopBar.tsx';
 import { useQuizSocket } from './hooks/useQuizSocket.ts';
+import {
+  getSavedPlayerTitle,
+  type PlayerTitleId,
+  savePlayerTitle,
+} from './utils/playerTitles.ts';
 
 export default function App() {
   const [activeView, setActiveView] = useState<AppView>('home');
   const [playerName, setPlayerName] = useState('');
+  const [playerTitle, setPlayerTitle] = useState<PlayerTitleId>(() => getSavedPlayerTitle());
   const [difficulty, setDifficulty] = useState<Difficulty>('facil');
   const [soloAutoStartSignal, setSoloAutoStartSignal] = useState(0);
   const [initialJoinCode, setInitialJoinCode] = useState('');
@@ -28,6 +34,11 @@ export default function App() {
     }
   }, []);
 
+  const handlePlayerTitleChange = (id: PlayerTitleId) => {
+    setPlayerTitle(id);
+    savePlayerTitle(id);
+  };
+
   const handleStartSoloImmediate = () => {
     setActiveView('solo');
     setSoloAutoStartSignal((n) => n + 1);
@@ -37,19 +48,19 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col text-[#181B20]">
+      <div className="min-h-screen flex flex-col text-[#FAF0DC]">
         <TopBar onNavigate={setActiveView} />
 
         <main className="flex-1">
           {activeView === 'home' && (
             <HomeView
               playerName={playerName}
+              playerTitle={playerTitle}
               difficulty={difficulty}
-              leaderboard={socket.leaderboard}
-              connected={socket.connected}
               muted={muted}
               onToggleMute={toggleMute}
               onPlayerNameChange={setPlayerName}
+              onPlayerTitleChange={handlePlayerTitleChange}
               onDifficultyChange={setDifficulty}
               onStartSoloImmediate={handleStartSoloImmediate}
               onGoDuel={() => setActiveView('duel')}
@@ -60,6 +71,7 @@ export default function App() {
           {activeView === 'solo' && (
             <SoloQuizView
               initialPlayerName={playerName}
+              playerTitle={playerTitle}
               initialDifficulty={difficulty}
               autoStartSignal={soloAutoStartSignal}
               muted={muted}
@@ -74,6 +86,7 @@ export default function App() {
           {activeView === 'duel' && (
             <DuelView
               initialPlayerName={playerName}
+              playerTitle={playerTitle}
               initialDifficulty={difficulty}
               initialJoinCode={initialJoinCode}
               connected={socket.connected}
@@ -108,9 +121,9 @@ export default function App() {
           )}
         </main>
 
-        <footer className="border-t border-[#E5E0D5] bg-[#F3F0E8]/70 py-5 mt-14">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#6B7280]">
-            <span className="font-medium text-[#14284B]">Quiz Bíblico</span>
+        <footer className="border-t border-[#422711] bg-[#140B04]/90 py-5 mt-14">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#A88663]">
+            <span className="font-medium text-[#F2DEC0]">Quiz Bíblico</span>
             <span>Gênesis ao Apocalipse · Doutrina Adventista</span>
           </div>
         </footer>

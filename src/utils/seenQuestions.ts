@@ -4,18 +4,23 @@ const STORAGE_KEY = 'quiz_biblico_seen_questions_v1';
 
 type SeenStore = Record<Difficulty, number[]>;
 
+function emptyStore(): SeenStore {
+  return { facil: [], medio: [], dificil: [], misto: [] };
+}
+
 function readStore(): SeenStore {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { facil: [], medio: [], dificil: [] };
+    if (!raw) return emptyStore();
     const parsed = JSON.parse(raw) as Partial<SeenStore>;
     return {
       facil: Array.isArray(parsed.facil) ? parsed.facil.filter(Number.isInteger) : [],
       medio: Array.isArray(parsed.medio) ? parsed.medio.filter(Number.isInteger) : [],
       dificil: Array.isArray(parsed.dificil) ? parsed.dificil.filter(Number.isInteger) : [],
+      misto: Array.isArray(parsed.misto) ? parsed.misto.filter(Number.isInteger) : [],
     };
   } catch {
-    return { facil: [], medio: [], dificil: [] };
+    return emptyStore();
   }
 }
 
@@ -33,7 +38,9 @@ export function getSeenQuestionIds(difficulty: Difficulty): number[] {
 
 export function getAllSeenQuestionIds(): number[] {
   const store = readStore();
-  return Array.from(new Set([...store.facil, ...store.medio, ...store.dificil]));
+  return Array.from(
+    new Set([...store.facil, ...store.medio, ...store.dificil, ...store.misto])
+  );
 }
 
 export function markQuestionsSeen(
