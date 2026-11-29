@@ -37,7 +37,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col bg-[#F8F7F4] text-[#181B20]">
+      <div className="min-h-screen flex flex-col text-[#181B20]">
         <TopBar onNavigate={setActiveView} />
 
         <main className="flex-1">
@@ -108,9 +108,9 @@ export default function App() {
           )}
         </main>
 
-        <footer className="border-t border-[#E4E2DC] bg-[#F8F7F4] py-5 mt-12">
+        <footer className="border-t border-[#E5E0D5] bg-[#F3F0E8]/70 py-5 mt-14">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#6B7280]">
-            <span>Quiz Bíblico</span>
+            <span className="font-medium text-[#14284B]">Quiz Bíblico</span>
             <span>Gênesis ao Apocalipse · Doutrina Adventista</span>
           </div>
         </footer>

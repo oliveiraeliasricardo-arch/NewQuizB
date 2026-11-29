@@ -1,4 +1,5 @@
 import { Trophy } from 'lucide-react';
+import { motion } from 'motion/react';
 import React, { useState } from 'react';
 import type { Difficulty, LeaderboardEntry } from '../../shared/types.ts';
 import {
@@ -34,8 +35,13 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   });
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E4E2DC]">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      className="max-w-5xl mx-auto px-4 sm:px-6 py-10"
+    >
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E5E0D5]">
         <div>
           <div className="flex items-center gap-2 text-xs font-medium text-[#4B5563] mb-2">
             <span
@@ -52,7 +58,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 : 'Reconectando ao placar ao vivo...'}
             </span>
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#14284B]">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#14284B] [text-wrap:balance]">
             Placar Online de Classificação
           </h1>
           <p className="text-sm sm:text-base text-[#4B5563] mt-1">
@@ -60,25 +66,25 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onGoHome}
-            className="px-4 py-2 text-sm font-semibold rounded-lg border border-[#D6D3CB] text-[#4B5563] hover:text-[#14284B] hover:border-[#14284B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2.5 text-sm font-semibold rounded-xl border border-[#D8D2C5] bg-white text-[#4B5563] hover:text-[#14284B] hover:border-[#14284B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Início
           </button>
           <button
             type="button"
             onClick={onStartSolo}
-            className="px-4 py-2 text-sm font-semibold rounded-lg bg-[#14284B] text-white hover:bg-[#1E3A6E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2.5 text-sm font-semibold rounded-xl bg-gradient-to-b from-[#1A335E] to-[#14284B] text-white hover:from-[#213F73] hover:to-[#18315C] transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
           >
             Jogar Quiz Solo
           </button>
           <button
             type="button"
             onClick={onGoDuel}
-            className="px-4 py-2 text-sm font-semibold rounded-lg border border-[#14284B] text-[#14284B] hover:bg-[#EFECE5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2.5 text-sm font-semibold rounded-xl border border-[#14284B] bg-white text-[#14284B] hover:bg-[#F2EFE8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Ir para Duelo
           </button>
@@ -87,15 +93,15 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
 
       {/* Filters */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-1 p-1 bg-[#EFECE5] rounded-lg">
+        <div className="flex items-center gap-1 p-1 bg-[#EFECE4] rounded-xl">
           {(['all', 'facil', 'medio', 'dificil'] as const).map((d) => (
             <button
               key={d}
               type="button"
               onClick={() => setDiffFilter(d)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 diffFilter === d
-                  ? 'bg-white text-[#14284B] shadow-sm'
+                  ? 'bg-white text-[#14284B] shadow-xs ring-1 ring-[#14284B]/10'
                   : 'text-[#4B5563] hover:text-[#14284B]'
               }`}
             >
@@ -104,15 +110,15 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           ))}
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-[#EFECE5] rounded-lg">
+        <div className="flex items-center gap-1 p-1 bg-[#EFECE4] rounded-xl">
           {(['all', 'solo', 'duel'] as const).map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setModeFilter(m)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 modeFilter === m
-                  ? 'bg-white text-[#14284B] shadow-sm'
+                  ? 'bg-white text-[#14284B] shadow-xs ring-1 ring-[#14284B]/10'
                   : 'text-[#4B5563] hover:text-[#14284B]'
               }`}
             >
@@ -123,7 +129,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       </div>
 
       {/* Table */}
-      <div className="mt-6 bg-white border border-[#E4E2DC] rounded-xl overflow-hidden">
+      <div className="mt-6 surface-card rounded-2xl overflow-hidden">
         {filtered.length === 0 ? (
           <div className="py-16 px-6 text-center">
             <Trophy className="w-10 h-10 text-[#B47B2B] mx-auto mb-3" />
@@ -138,7 +144,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E4E2DC] bg-[#FAF9F6] text-xs font-semibold text-[#4B5563]">
+                <tr className="border-b border-[#E5E0D5] bg-[#FAF8F4] text-xs font-semibold text-[#4B5563]">
                   <th className="py-3.5 px-4 w-20">Posição</th>
                   <th className="py-3.5 px-4">Jogador</th>
                   <th className="py-3.5 px-4">Modo</th>
@@ -149,21 +155,25 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                   <th className="py-3.5 px-4 text-right">Registro</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4E2DC] text-sm">
+              <tbody className="divide-y divide-[#EFECE4] text-sm">
                 {filtered.map((entry, idx) => {
                   const pos = idx + 1;
                   return (
                     <tr
                       key={entry.id}
-                      className="hover:bg-[#FAF9F6] transition-colors"
+                      className={`transition-colors ${
+                        pos === 1 ? 'bg-[#FDFBF6]' : 'hover:bg-[#FAF8F4]'
+                      }`}
                     >
                       <td className="py-3.5 px-4 font-mono font-semibold tabular-nums">
                         <span
                           className={
                             pos === 1
                               ? 'text-[#B47B2B]'
-                              : pos <= 3
+                              : pos === 2
                               ? 'text-[#14284B]'
+                              : pos === 3
+                              ? 'text-[#8B5E34]'
                               : 'text-[#6B7280]'
                           }
                         >
@@ -199,6 +209,6 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 };
