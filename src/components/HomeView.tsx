@@ -1,13 +1,17 @@
-import { ArrowRight, Swords, Trophy } from 'lucide-react';
+import { ArrowRight, Swords, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { motion } from 'motion/react';
 import React, { useState } from 'react';
 import type { Difficulty, LeaderboardEntry } from '../../shared/types.ts';
 import { DIFFICULTY_DESCRIPTIONS, DIFFICULTY_LABELS } from '../utils/labels.ts';
+import { playTone } from '../utils/sound.ts';
 
 interface HomeViewProps {
   playerName: string;
   difficulty: Difficulty;
   leaderboard: LeaderboardEntry[];
   connected: boolean;
+  muted: boolean;
+  onToggleMute: () => void;
   onPlayerNameChange: (name: string) => void;
   onDifficultyChange: (diff: Difficulty) => void;
   onStartSoloImmediate: () => void;
@@ -20,6 +24,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   difficulty,
   leaderboard,
   connected,
+  muted,
+  onToggleMute,
   onPlayerNameChange,
   onDifficultyChange,
   onStartSoloImmediate,
@@ -32,21 +38,39 @@ export const HomeView: React.FC<HomeViewProps> = ({
     e.preventDefault();
     if (playerName.trim().length < 2) {
       setNameError('Digite seu nome de jogador (mínimo 2 caracteres).');
+      playTone('wrong', muted);
       return;
     }
     setNameError(null);
+    playTone('click', muted);
     onStartSoloImmediate();
   };
 
   const topFive = leaderboard.slice(0, 5);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-16"
+    >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Left: Minimalist Quiz Launcher */}
         <section className="lg:col-span-7">
-          <div className="text-xs font-medium text-[#6B7280] mb-3">
-            Gênesis ao Apocalipse · Doutrina Adventista · 20 Questões
+          <div className="flex items-center justify-between gap-4 mb-3">
+            <div className="text-xs font-medium text-[#6B7280]">
+              Gênesis ao Apocalipse · Doutrina Adventista · 20 Questões
+            </div>
+            <button
+              type="button"
+              onClick={onToggleMute}
+              aria-label={muted ? 'Ativar efeitos sonoros' : 'Silenciar efeitos sonoros'}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4B5563] hover:text-[#14284B] cursor-pointer whitespace-nowrap"
+            >
+              {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+              <span>{muted ? 'Som desativado' : 'Som ativado'}</span>
+            </button>
           </div>
           <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#14284B] leading-[1.12] [text-wrap:balance]">
             Quiz Bíblico
@@ -94,7 +118,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <button
                     key={lvl}
                     type="button"
-                    onClick={() => onDifficultyChange(lvl)}
+                    onClick={() => {
+                      playTone('click', muted);
+                      onDifficultyChange(lvl);
+                    }}
                     className={`py-2 px-3 text-xs sm:text-sm font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                       difficulty === lvl
                         ? 'bg-white text-[#14284B] shadow-sm'
@@ -111,22 +138,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
 
             <div className="pt-1 flex flex-wrap items-center gap-3">
-              <button
+              <motion.button
                 type="submit"
+                whileTap={{ scale: 0.98 }}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#14284B] text-white font-semibold text-sm hover:bg-[#1E3A6E] transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Jogar Solo</span>
                 <ArrowRight className="w-4 h-4" />
-              </button>
+              </motion.button>
 
-              <button
+              <motion.button
                 type="button"
-                onClick={onGoDuel}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => {
+                  playTone('click', muted);
+                  onGoDuel();
+                }}
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg border border-[#D6D3CB] bg-[#FAF9F6] text-[#14284B] font-semibold text-sm hover:border-[#14284B] transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Swords className="w-4 h-4 text-[#B47B2B]" />
                 <span>Duelar 1×1</span>
-              </button>
+              </motion.button>
             </div>
           </form>
         </section>
@@ -151,7 +183,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
             <button
               type="button"
-              onClick={onGoLeaderboard}
+              onClick={() => {
+                playTone('click', muted);
+                onGoLeaderboard();
+              }}
               className="text-xs font-semibold text-[#14284B] hover:underline cursor-pointer whitespace-nowrap"
             >
               Ver completo →
@@ -208,6 +243,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
           )}
         </aside>
       </div>
-    </div>
+    </motion.div>
   );
 };

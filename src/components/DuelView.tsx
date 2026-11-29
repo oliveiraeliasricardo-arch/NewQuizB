@@ -10,6 +10,7 @@ import {
   VolumeX,
   XCircle,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import React, { useEffect, useRef, useState } from 'react';
 import type {
   Difficulty,
@@ -22,6 +23,7 @@ import {
   OPTION_LETTERS,
 } from '../utils/labels.ts';
 import { playTone } from '../utils/sound.ts';
+import { CelebrationCanvas } from './CelebrationCanvas.tsx';
 import { QuizReviewPanel } from './QuizReviewPanel.tsx';
 
 interface DuelViewProps {
@@ -34,6 +36,8 @@ interface DuelViewProps {
   duelRoom: DuelRoomSnapshot | null;
   myPlayerId: string | null;
   duelError: string | null;
+  muted: boolean;
+  onToggleMute: () => void;
   onPlayerNameChange: (name: string) => void;
   onCreateRoom: (playerName: string, difficulty: Difficulty) => void;
   onJoinRoom: (roomCode: string, playerName: string) => void;
@@ -55,6 +59,8 @@ export const DuelView: React.FC<DuelViewProps> = ({
   duelRoom,
   myPlayerId,
   duelError,
+  muted,
+  onToggleMute,
   onPlayerNameChange,
   onCreateRoom,
   onJoinRoom,
@@ -69,9 +75,13 @@ export const DuelView: React.FC<DuelViewProps> = ({
   const [difficulty, setDifficulty] = useState<Difficulty>(initialDifficulty);
   const [joinCode, setJoinCode] = useState(initialJoinCode);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [muted, setMuted] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(25);
+
   const prevResolutionIdxRef = useRef<number | null>(null);
+  const prevCountdownRef = useRef<number | null>(null);
+  const prevStatusRef = useRef<string | null>(null);
+  const prevLockedWrongRef = useRef<boolean>(false);
+  const lastTickSecRef = useRef<number | null>(null);
 
   useEffect(() => {
     setPlayerName(initialPlayerName);
@@ -83,9 +93,10 @@ export const DuelView: React.FC<DuelViewProps> = ({
     }
   }, [initialJoinCode]);
 
-  // Countdown bar for active question
+  // Countdown bar & urgent last-5s ticks for active question
   useEffect(() => {
     if (!duelRoom || duelRoom.status !== 'PLAYING' || !duelRoom.questionDeadlineAt) {
+      lastTickSecRef.current = null;
       return;
     }
     const updateTimer = () => {
@@ -94,18 +105,46 @@ export const DuelView: React.FC<DuelViewProps> = ({
         Math.ceil((duelRoom.questionDeadlineAt! - Date.now()) / 1000)
       );
       setSecondsLeft(remaining);
+      if (remaining > 0 && remaining <= 5 && lastTickSecRef.current !== remaining) {
+        lastTickSecRef.current = remaining;
+        playTone('tick', muted);
+      }
     };
     updateTimer();
     const id = window.setInterval(updateTimer, 250);
     return () => window.clearInterval(id);
-  }, [duelRoom?.status, duelRoom?.questionDeadlineAt, duelRoom?.currentQuestionIndex]);
+  }, [duelRoom?.status, duelRoom?.questionDeadlineAt, duelRoom?.currentQuestionIndex, muted]);
 
-  // Audio feedback when a duel question resolves
+  // Audio cues for Countdown, Start, Wrong Attempt, Round Resolution, and Match End
   useEffect(() => {
     if (!duelRoom) {
       prevResolutionIdxRef.current = null;
+      prevCountdownRef.current = null;
+      prevStatusRef.current = null;
+      prevLockedWrongRef.current = false;
       return;
     }
+
+    const mePlayer = duelRoom.players.find((p) => p.id === myPlayerId);
+    const isNowLockedWrong = Boolean(mePlayer?.lockedWrong);
+    if (isNowLockedWrong && !prevLockedWrongRef.current && duelRoom.status === 'PLAYING') {
+      playTone('wrong', muted);
+    }
+    prevLockedWrongRef.current = isNowLockedWrong;
+
+    if (
+      duelRoom.status === 'COUNTDOWN' &&
+      prevCountdownRef.current !== duelRoom.countdownSeconds
+    ) {
+      prevCountdownRef.current = duelRoom.countdownSeconds;
+      playTone('countdown', muted);
+    }
+
+    if (prevStatusRef.current === 'COUNTDOWN' && duelRoom.status === 'PLAYING') {
+      playTone('start', muted);
+    }
+    prevStatusRef.current = duelRoom.status;
+
     if (
       duelRoom.status === 'QUESTION_RESULT' &&
       duelRoom.lastResolution &&
@@ -113,7 +152,9 @@ export const DuelView: React.FC<DuelViewProps> = ({
     ) {
       prevResolutionIdxRef.current = duelRoom.lastResolution.questionIndex;
       if (duelRoom.lastResolution.winnerId === myPlayerId) {
-        playTone('correct', muted);
+        playTone('duel_point', muted);
+      } else if (duelRoom.lastResolution.winnerId) {
+        playTone('duel_lost', muted);
       } else {
         playTone('wrong', muted);
       }
@@ -124,6 +165,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
   }, [duelRoom, myPlayerId, muted]);
 
   const handleCopyInviteLink = async (roomCode: string) => {
+    playTone('click', muted);
     const url = `${window.location.origin}/?duel=${roomCode}`;
     try {
       await navigator.clipboard.writeText(url);
@@ -137,7 +179,12 @@ export const DuelView: React.FC<DuelViewProps> = ({
   // 1. LOBBY VIEW (Not in a room yet)
   if (!duelRoom) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        className="max-w-6xl mx-auto px-4 sm:px-6 py-10"
+      >
         <div className="pb-6 border-b border-[#E4E2DC] flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-xs font-medium text-[#4B5563] mb-2">
@@ -162,13 +209,26 @@ export const DuelView: React.FC<DuelViewProps> = ({
               Dois jogadores respondem simultaneamente às mesmas 20 questões. Quem acertar primeiro garante o ponto e avança imediatamente para a próxima pergunta.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onGoHome}
-            className="px-4 py-2 text-sm font-semibold rounded-lg border border-[#D6D3CB] text-[#4B5563] hover:text-[#14284B] hover:border-[#14284B] transition-colors whitespace-nowrap shrink-0 self-start md:self-auto cursor-pointer"
-          >
-            ← Voltar ao Início
-          </button>
+          <div className="flex items-center gap-2.5 self-start md:self-auto shrink-0">
+            <button
+              type="button"
+              onClick={onToggleMute}
+              aria-label={muted ? 'Ativar sons' : 'Silenciar sons'}
+              className="p-2.5 rounded-lg border border-[#D6D3CB] bg-white text-[#4B5563] hover:text-[#14284B] cursor-pointer transition-colors"
+            >
+              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playTone('click', muted);
+                onGoHome();
+              }}
+              className="px-4 py-2 text-sm font-semibold rounded-lg border border-[#D6D3CB] text-[#4B5563] hover:text-[#14284B] hover:border-[#14284B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              ← Voltar ao Início
+            </button>
+          </div>
         </div>
 
         {/* Player Name Input shared for Create or Join */}
@@ -221,7 +281,10 @@ export const DuelView: React.FC<DuelViewProps> = ({
                 <button
                   key={lvl}
                   type="button"
-                  onClick={() => setDifficulty(lvl)}
+                  onClick={() => {
+                    playTone('click', muted);
+                    setDifficulty(lvl);
+                  }}
                   className={`w-full text-left p-3.5 rounded-lg border transition-colors cursor-pointer ${
                     difficulty === lvl
                       ? 'border-[#14284B] bg-[#F0F4FA]'
@@ -247,7 +310,10 @@ export const DuelView: React.FC<DuelViewProps> = ({
 
             <button
               type="button"
-              onClick={() => onCreateRoom(playerName, difficulty)}
+              onClick={() => {
+                playTone('click', muted);
+                onCreateRoom(playerName, difficulty);
+              }}
               className="w-full py-3 px-5 rounded-lg bg-[#14284B] text-white font-semibold text-sm hover:bg-[#1E3A6E] transition-colors cursor-pointer"
             >
               Criar Sala e Aguardar Oponente
@@ -270,6 +336,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
+                  playTone('click', muted);
                   onJoinRoom(joinCode, playerName);
                 }}
                 className="flex items-center gap-3"
@@ -319,7 +386,10 @@ export const DuelView: React.FC<DuelViewProps> = ({
                       </div>
                       <button
                         type="button"
-                        onClick={() => onJoinRoom(rm.roomCode, playerName)}
+                        onClick={() => {
+                          playTone('click', muted);
+                          onJoinRoom(rm.roomCode, playerName);
+                        }}
                         className="px-4 py-2 rounded-lg bg-[#14284B] text-white text-xs font-semibold hover:bg-[#1E3A6E] transition-colors cursor-pointer whitespace-nowrap shrink-0"
                       >
                         Desafiar
@@ -331,7 +401,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
     );
   }
 
@@ -341,7 +411,12 @@ export const DuelView: React.FC<DuelViewProps> = ({
   // 2. WAITING FOR OPPONENT
   if (duelRoom.status === 'WAITING') {
     return (
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.98 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        className="max-w-2xl mx-auto px-4 sm:px-6 py-12"
+      >
         <div className="bg-white border border-[#E4E2DC] rounded-xl p-8 text-center">
           <div className="text-xs font-medium text-[#6B7280] mb-2">
             Sala de Duelo Criada · Nível {DIFFICULTY_LABELS[duelRoom.difficulty]} · 20 Questões
@@ -378,7 +453,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
     );
   }
 
@@ -396,9 +471,18 @@ export const DuelView: React.FC<DuelViewProps> = ({
           <p className="text-sm text-[#4B5563] mt-2">
             As mesmas 20 questões vão começar. Quem acertar primeiro ganha o ponto e avança!
           </p>
-          <div className="mt-8 font-mono text-6xl font-bold text-[#14284B] tabular-nums">
-            {duelRoom.countdownSeconds}
-          </div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={duelRoom.countdownSeconds}
+              initial={{ opacity: 0, scale: 1.4 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.7 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-8 font-mono text-6xl font-bold text-[#14284B] tabular-nums"
+            >
+              {duelRoom.countdownSeconds}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
     );
@@ -413,7 +497,13 @@ export const DuelView: React.FC<DuelViewProps> = ({
 
     return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
-        <div className="bg-white border border-[#E4E2DC] rounded-xl p-6 sm:p-8">
+        <CelebrationCanvas active={iWon || isDraw} />
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98, y: 8 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          className="bg-white border border-[#E4E2DC] rounded-xl p-6 sm:p-8"
+        >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-[#E4E2DC]">
             <div>
               <div className="text-xs font-medium text-[#6B7280] mb-1">
@@ -435,7 +525,10 @@ export const DuelView: React.FC<DuelViewProps> = ({
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <button
                 type="button"
-                onClick={onRematch}
+                onClick={() => {
+                  playTone('click', muted);
+                  onRematch();
+                }}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#14284B] text-white text-sm font-semibold hover:bg-[#1E3A6E] transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
@@ -492,7 +585,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
               );
             })}
           </div>
-        </div>
+        </motion.div>
 
         {duelRoom.reviewItems && (
           <QuizReviewPanel
@@ -513,11 +606,12 @@ export const DuelView: React.FC<DuelViewProps> = ({
   const resolution = duelRoom.lastResolution;
   const iAmLockedWrong = Boolean(me?.lockedWrong);
   const canClickOptions = duelRoom.status === 'PLAYING' && !iAmLockedWrong;
+  const isUrgent = !isResult && secondsLeft <= 5;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
       {/* Dual Scoreboard Header */}
-      <div className="bg-[#0F1E36] text-white rounded-xl p-4 sm:p-5 mb-6">
+      <div className="bg-[#0F1E36] text-white rounded-xl p-4 sm:p-5 mb-6 relative">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-white/15 text-xs text-slate-300">
           <span>
             Sala <strong className="font-mono text-white">{duelRoom.roomCode}</strong>
@@ -529,12 +623,18 @@ export const DuelView: React.FC<DuelViewProps> = ({
             <span className="font-mono font-semibold text-white tabular-nums">
               Questão {duelRoom.currentQuestionIndex + 1} / {duelRoom.totalQuestions}
             </span>
-            <span className="font-mono tabular-nums text-[#FBBF24]">
+            <motion.span
+              animate={isUrgent ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+              transition={{ duration: 0.45 }}
+              className={`font-mono tabular-nums font-semibold ${
+                isUrgent ? 'text-[#FCA5A5]' : 'text-[#FBBF24]'
+              }`}
+            >
               {isResult ? 'Próxima...' : `${secondsLeft}s`}
-            </span>
+            </motion.span>
             <button
               type="button"
-              onClick={() => setMuted((m) => !m)}
+              onClick={onToggleMute}
               aria-label={muted ? 'Ativar sons' : 'Silenciar sons'}
               className="text-slate-300 hover:text-white cursor-pointer"
             >
@@ -543,15 +643,33 @@ export const DuelView: React.FC<DuelViewProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 items-center">
-          <div>
+        <div className="grid grid-cols-2 gap-4 items-center relative">
+          <div className="relative">
             <div className="text-xs text-slate-300">
               {me?.name ?? 'Você'} (Você)
             </div>
-            <div className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-white mt-0.5">
+            <motion.div
+              key={me?.points ?? 0}
+              initial={{ scale: 1.15 }}
+              animate={{ scale: 1 }}
+              transition={{ duration: 0.25 }}
+              className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-white mt-0.5"
+            >
               {me?.points ?? 0}{' '}
               <span className="text-xs font-normal text-slate-300">pts</span>
-            </div>
+            </motion.div>
+            <AnimatePresence>
+              {isResult && resolution?.winnerId === myPlayerId && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: -10 }}
+                  exit={{ opacity: 0 }}
+                  className="pointer-events-none absolute -top-2 left-20 font-mono text-xs font-bold text-[#6EE7B7]"
+                >
+                  +1 Ponto!
+                </motion.div>
+              )}
+            </AnimatePresence>
             {me?.lockedWrong && !isResult && (
               <div className="text-xs text-[#FCA5A5] mt-0.5">
                 Errou — bloqueado nesta questão
@@ -559,15 +677,21 @@ export const DuelView: React.FC<DuelViewProps> = ({
             )}
           </div>
 
-          <div className="text-right">
+          <div className="text-right relative">
             <div className="text-xs text-slate-300">
               {opponent?.name ?? 'Oponente'}
               {opponent && !opponent.connected ? ' (desconectado)' : ''}
             </div>
-            <div className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-[#FBBF24] mt-0.5">
+            <motion.div
+              key={opponent?.points ?? 0}
+              initial={{ scale: 1.15 }}
+              animate={{ scale: 1 }}
+              transition={{ duration: 0.25 }}
+              className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-[#FBBF24] mt-0.5"
+            >
               {opponent?.points ?? 0}{' '}
               <span className="text-xs font-normal text-slate-300">pts</span>
-            </div>
+            </motion.div>
             {opponent?.lockedWrong && !isResult && (
               <div className="text-xs text-[#FCA5A5] mt-0.5">
                 Errou — sua chance!
@@ -579,117 +703,143 @@ export const DuelView: React.FC<DuelViewProps> = ({
         {/* Question Timer Progress */}
         <div className="w-full h-1 bg-white/15 rounded-full overflow-hidden mt-3">
           <div
-            className="h-full bg-[#C68B33] transition-all duration-300"
+            className={`h-full transition-all duration-300 ${
+              isUrgent ? 'bg-[#EF4444]' : 'bg-[#C68B33]'
+            }`}
             style={{ width: `${isResult ? 100 : (secondsLeft / 25) * 100}%` }}
           />
         </div>
       </div>
 
-      {/* Question Card */}
-      <div className="bg-white border border-[#E4E2DC] rounded-xl p-6 sm:p-8">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[#6B7280] mb-3">
-          <span>{q.book}</span>
-          <span aria-hidden="true">·</span>
-          <span>{q.testament}</span>
-          <span aria-hidden="true">·</span>
-          <span>{q.category}</span>
-        </div>
+      {/* Animated Question Card */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={q.id}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="bg-white border border-[#E4E2DC] rounded-xl p-6 sm:p-8"
+        >
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#6B7280] mb-3">
+            <span>{q.book}</span>
+            <span aria-hidden="true">·</span>
+            <span>{q.testament}</span>
+            <span aria-hidden="true">·</span>
+            <span>{q.category}</span>
+          </div>
 
-        <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#181B20] leading-snug mb-6">
-          {q.question}
-        </h2>
+          <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#181B20] leading-snug mb-6">
+            {q.question}
+          </h2>
 
-        <div className="space-y-3">
-          {q.options.map((opt, idx) => {
-            const isMyChoice = me?.selectedIndex === idx;
-            let btnClass =
-              'border-[#E4E2DC] bg-[#FAF9F6] hover:border-[#14284B] hover:bg-[#F3F5F9] text-[#181B20]';
-            let tag: React.ReactNode = null;
+          <div className="space-y-3">
+            {q.options.map((opt, idx) => {
+              const isMyChoice = me?.selectedIndex === idx;
+              let btnClass =
+                'border-[#E4E2DC] bg-[#FAF9F6] hover:border-[#14284B] hover:bg-[#F3F5F9] text-[#181B20]';
+              let tag: React.ReactNode = null;
+              let animateProps: { x?: number[]; scale?: number[] } = {};
 
-            if (isResult && resolution) {
-              if (idx === resolution.correctIndex) {
-                btnClass = 'border-[#15803D] bg-[#ECFDF5] text-[#14532D] font-medium';
-                tag = (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D] shrink-0">
-                    <CheckCircle2 className="w-4 h-4" />
-                    Resposta correta
-                  </span>
-                );
-              } else if (isMyChoice) {
+              if (isResult && resolution) {
+                if (idx === resolution.correctIndex) {
+                  btnClass =
+                    'border-[#15803D] bg-[#ECFDF5] text-[#14532D] font-medium shadow-sm';
+                  animateProps = { scale: [1, 1.015, 1] };
+                  tag = (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D] shrink-0">
+                      <CheckCircle2 className="w-4 h-4" />
+                      Resposta correta
+                    </span>
+                  );
+                } else if (isMyChoice) {
+                  btnClass = 'border-[#B91C1C] bg-[#FEF2F2] text-[#7F1D1D]';
+                  tag = (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] shrink-0">
+                      <XCircle className="w-4 h-4" />
+                      Sua escolha
+                    </span>
+                  );
+                } else {
+                  btnClass = 'border-[#E4E2DC] bg-white text-[#9CA3AF] opacity-75';
+                }
+              } else if (iAmLockedWrong && isMyChoice) {
                 btnClass = 'border-[#B91C1C] bg-[#FEF2F2] text-[#7F1D1D]';
+                animateProps = { x: [0, -7, 7, -5, 5, 0] };
                 tag = (
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] shrink-0">
                     <XCircle className="w-4 h-4" />
-                    Sua escolha
+                    Incorreta
                   </span>
                 );
-              } else {
-                btnClass = 'border-[#E4E2DC] bg-white text-[#9CA3AF] opacity-75';
+              } else if (!canClickOptions) {
+                btnClass = 'border-[#E4E2DC] bg-[#FAF9F6] text-[#9CA3AF] opacity-80';
               }
-            } else if (iAmLockedWrong && isMyChoice) {
-              btnClass = 'border-[#B91C1C] bg-[#FEF2F2] text-[#7F1D1D]';
-              tag = (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] shrink-0">
-                  <XCircle className="w-4 h-4" />
-                  Incorreta
-                </span>
+
+              return (
+                <motion.button
+                  key={idx}
+                  type="button"
+                  disabled={!canClickOptions}
+                  onClick={() => onSubmitAnswer(duelRoom.currentQuestionIndex, idx)}
+                  animate={animateProps}
+                  whileHover={canClickOptions ? { scale: 1.005 } : undefined}
+                  whileTap={canClickOptions ? { scale: 0.99 } : undefined}
+                  transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                  className={`w-full text-left border rounded-xl px-4 py-3.5 min-h-[52px] flex items-center justify-between gap-4 transition-colors ${
+                    canClickOptions ? 'cursor-pointer' : 'cursor-default'
+                  } ${btnClass}`}
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="font-mono text-sm font-semibold text-[#14284B] mt-0.5 shrink-0">
+                      {OPTION_LETTERS[idx]}.
+                    </span>
+                    <span className="text-sm sm:text-base leading-relaxed">{opt}</span>
+                  </div>
+                  {tag}
+                </motion.button>
               );
-            } else if (!canClickOptions) {
-              btnClass = 'border-[#E4E2DC] bg-[#FAF9F6] text-[#9CA3AF] opacity-80';
-            }
-
-            return (
-              <button
-                key={idx}
-                type="button"
-                disabled={!canClickOptions}
-                onClick={() => onSubmitAnswer(duelRoom.currentQuestionIndex, idx)}
-                className={`w-full text-left border rounded-xl px-4 py-3.5 min-h-[52px] flex items-center justify-between gap-4 transition-colors ${
-                  canClickOptions ? 'cursor-pointer' : 'cursor-default'
-                } ${btnClass}`}
-              >
-                <div className="flex items-start gap-3">
-                  <span className="font-mono text-sm font-semibold text-[#14284B] mt-0.5 shrink-0">
-                    {OPTION_LETTERS[idx]}.
-                  </span>
-                  <span className="text-sm sm:text-base leading-relaxed">{opt}</span>
-                </div>
-                {tag}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Status / Resolution Banner */}
-        {iAmLockedWrong && !isResult && (
-          <div className="mt-5 p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-sm text-[#B91C1C]">
-            Você errou esta tentativa. Aguardando {opponent?.name ?? 'o adversário'} responder ou encerrar o tempo para revelar a correta e avançar...
+            })}
           </div>
-        )}
 
-        {isResult && resolution && (
-          <div
-            className={`mt-5 p-4 rounded-lg border text-sm font-medium flex items-center justify-between gap-4 ${
-              resolution.winnerId === myPlayerId
-                ? 'bg-[#ECFDF5] border-[#BBF7D0] text-[#15803D]'
-                : resolution.winnerId
-                ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
-                : 'bg-[#F8F7F4] border-[#E4E2DC] text-[#14284B]'
-            }`}
-          >
-            <span>
-              {resolution.winnerId === myPlayerId
-                ? `✓ Você respondeu primeiro e ganhou o ponto!`
-                : resolution.winnerName
-                ? `${resolution.winnerName} acertou primeiro e levou o ponto!`
-                : resolution.timedOut
-                ? `Tempo esgotado! A resposta correta foi destacada acima.`
-                : `Ambos erraram — veja a resposta correta destacada acima.`}
-            </span>
-            <span className="text-xs font-mono shrink-0">Avançando...</span>
-          </div>
-        )}
-      </div>
+          {/* Status / Resolution Banner */}
+          {iAmLockedWrong && !isResult && (
+            <motion.div
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-5 p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-sm text-[#B91C1C]"
+            >
+              Você errou esta tentativa. Aguardando {opponent?.name ?? 'o adversário'} responder ou encerrar o tempo para revelar a correta e avançar...
+            </motion.div>
+          )}
+
+          {isResult && resolution && (
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className={`mt-5 p-4 rounded-lg border text-sm font-medium flex items-center justify-between gap-4 ${
+                resolution.winnerId === myPlayerId
+                  ? 'bg-[#ECFDF5] border-[#BBF7D0] text-[#15803D]'
+                  : resolution.winnerId
+                  ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+                  : 'bg-[#F8F7F4] border-[#E4E2DC] text-[#14284B]'
+              }`}
+            >
+              <span>
+                {resolution.winnerId === myPlayerId
+                  ? `✓ Você respondeu primeiro e ganhou o ponto!`
+                  : resolution.winnerName
+                  ? `${resolution.winnerName} acertou primeiro e levou o ponto!`
+                  : resolution.timedOut
+                  ? `Tempo esgotado! A resposta correta foi destacada acima.`
+                  : `Ambos erraram — veja a resposta correta destacada acima.`}
+              </span>
+              <span className="text-xs font-mono shrink-0">Avançando...</span>
+            </motion.div>
+          )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 };

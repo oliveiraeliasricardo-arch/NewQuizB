@@ -6,6 +6,7 @@ import {
   VolumeX,
   XCircle,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import React, { useEffect, useRef, useState } from 'react';
 import type { ClientQuestion, Difficulty, ReviewItem } from '../../shared/types.ts';
 import {
@@ -15,12 +16,15 @@ import {
   OPTION_LETTERS,
 } from '../utils/labels.ts';
 import { playTone } from '../utils/sound.ts';
+import { CelebrationCanvas } from './CelebrationCanvas.tsx';
 import { QuizReviewPanel } from './QuizReviewPanel.tsx';
 
 interface SoloQuizViewProps {
   initialPlayerName: string;
   initialDifficulty: Difficulty;
   autoStartSignal: number;
+  muted: boolean;
+  onToggleMute: () => void;
   onPlayerNameChange: (name: string) => void;
   onDifficultyChange: (diff: Difficulty) => void;
   onGoLeaderboard: () => void;
@@ -49,6 +53,8 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
   initialPlayerName,
   initialDifficulty,
   autoStartSignal,
+  muted,
+  onToggleMute,
   onPlayerNameChange,
   onDifficultyChange,
   onGoLeaderboard,
@@ -65,10 +71,10 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
+  const [streak, setStreak] = useState(0);
   const [feedback, setFeedback] = useState<AnswerFeedback | null>(null);
   const [submittingAnswer, setSubmittingAnswer] = useState(false);
   const [summary, setSummary] = useState<SoloSummary | null>(null);
-  const [muted, setMuted] = useState(false);
 
   const questionStartRef = useRef<number>(Date.now());
   const handledSignalRef = useRef<number>(0);
@@ -87,6 +93,7 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
 
     if (cleanName.length < 2) {
       setErrorMsg('Digite o nome do jogador (mínimo 2 caracteres) para iniciar.');
+      playTone('wrong', muted);
       return;
     }
 
@@ -111,10 +118,12 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
       setCurrentIndex(0);
       setScore(0);
       setCorrectCount(0);
+      setStreak(0);
       setFeedback(null);
       setSummary(null);
       questionStartRef.current = Date.now();
       setPhase('playing');
+      playTone('start', muted);
     } catch {
       setErrorMsg('Falha de conexão com o servidor. Tente novamente.');
     } finally {
@@ -152,6 +161,8 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
         return;
       }
 
+      const nextStreak = data.isCorrect ? streak + 1 : 0;
+      setStreak(nextStreak);
       setFeedback({
         selectedIndex,
         correctIndex: data.correctIndex,
@@ -160,7 +171,12 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
       });
       setScore(data.totalScore);
       setCorrectCount(data.correctCount);
-      playTone(data.isCorrect ? 'correct' : 'wrong', muted);
+
+      if (data.isCorrect) {
+        playTone(nextStreak >= 3 ? 'streak' : 'correct', muted);
+      } else {
+        playTone('wrong', muted);
+      }
     } catch {
       setErrorMsg('Erro de rede ao enviar resposta.');
     } finally {
@@ -170,6 +186,7 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
 
   const handleNextOrFinish = async () => {
     if (!feedback) return;
+    playTone('click', muted);
     const nextIdx = currentIndex + 1;
     if (nextIdx < questions.length) {
       setCurrentIndex(nextIdx);
@@ -202,7 +219,12 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
 
   if (phase === 'setup') {
     return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        className="max-w-3xl mx-auto px-4 sm:px-6 py-12"
+      >
         <div className="bg-white border border-[#E4E2DC] rounded-xl p-6 sm:p-10">
           <div className="text-xs font-medium text-[#6B7280] mb-2">
             Modo Individual · 20 Questões · Gênesis ao Apocalipse
@@ -254,6 +276,7 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                       key={lvl}
                       type="button"
                       onClick={() => {
+                        playTone('click', muted);
                         setDifficulty(lvl);
                         onDifficultyChange(lvl);
                       }}
@@ -294,7 +317,10 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
               </button>
               <button
                 type="button"
-                onClick={onGoDuel}
+                onClick={() => {
+                  playTone('click', muted);
+                  onGoDuel();
+                }}
                 className="px-5 py-3 rounded-lg border border-[#D6D3CB] text-[#14284B] font-semibold text-sm hover:bg-[#EFECE5] transition-colors cursor-pointer whitespace-nowrap"
               >
                 Prefiro Duelar 1×1
@@ -302,7 +328,7 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
             </div>
           </form>
         </div>
-      </div>
+      </motion.div>
     );
   }
 
@@ -310,7 +336,13 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
     const accuracy = Math.round((summary.correctCount / summary.totalQuestions) * 100);
     return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
-        <div className="bg-white border border-[#E4E2DC] rounded-xl p-6 sm:p-8">
+        <CelebrationCanvas active={accuracy >= 50} />
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98, y: 8 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          className="bg-white border border-[#E4E2DC] rounded-xl p-6 sm:p-8"
+        >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-[#E4E2DC]">
             <div>
               <div className="text-xs font-medium text-[#6B7280] mb-1">
@@ -373,7 +405,7 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         <QuizReviewPanel items={summary.reviewItems} />
       </div>
@@ -396,9 +428,22 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
           <span className="font-mono font-semibold text-[#181B20] tabular-nums">
             Questão {currentIndex + 1} / {questions.length}
           </span>
+          {streak >= 2 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <motion.span
+                key={streak}
+                initial={{ scale: 0.85, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="font-mono text-xs font-semibold text-[#B47B2B]"
+              >
+                Sequência ×{streak}
+              </motion.span>
+            </>
+          )}
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 relative">
           <div className="text-sm font-mono tabular-nums text-[#14284B]">
             <span className="text-[#6B7280]">Acertos: </span>
             <strong>{correctCount}</strong>
@@ -407,11 +452,26 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
             <strong>{score.toLocaleString('pt-BR')}</strong>
           </div>
 
+          <AnimatePresence>
+            {feedback?.isCorrect && (
+              <motion.div
+                key={`pts-${currentIndex}`}
+                initial={{ opacity: 0, y: 6, scale: 0.9 }}
+                animate={{ opacity: 1, y: -18, scale: 1 }}
+                exit={{ opacity: 0, y: -28 }}
+                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                className="pointer-events-none absolute -top-3 right-16 font-mono text-xs font-bold text-[#15803D]"
+              >
+                +{feedback.pointsEarned} pts
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <button
             type="button"
-            onClick={() => setMuted((m) => !m)}
+            onClick={onToggleMute}
             aria-label={muted ? 'Ativar sons' : 'Silenciar sons'}
-            className="p-2 rounded-lg border border-[#E4E2DC] bg-white text-[#4B5563] hover:text-[#14284B] cursor-pointer"
+            className="p-2 rounded-lg border border-[#E4E2DC] bg-white text-[#4B5563] hover:text-[#14284B] cursor-pointer transition-colors"
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
@@ -434,119 +494,144 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
         />
       </div>
 
-      {/* Question Card */}
-      <div className="bg-white border border-[#E4E2DC] rounded-xl p-6 sm:p-8">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[#6B7280] mb-3">
-          <span>{currentQ.book}</span>
-          <span aria-hidden="true">·</span>
-          <span>{currentQ.testament}</span>
-          <span aria-hidden="true">·</span>
-          <span>{currentQ.category}</span>
-        </div>
+      {/* Animated Question Card */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentQ.id}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="bg-white border border-[#E4E2DC] rounded-xl p-6 sm:p-8"
+        >
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#6B7280] mb-3">
+            <span>{currentQ.book}</span>
+            <span aria-hidden="true">·</span>
+            <span>{currentQ.testament}</span>
+            <span aria-hidden="true">·</span>
+            <span>{currentQ.category}</span>
+          </div>
 
-        <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#181B20] leading-snug mb-6">
-          {currentQ.question}
-        </h2>
+          <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#181B20] leading-snug mb-6">
+            {currentQ.question}
+          </h2>
 
-        <div className="space-y-3">
-          {currentQ.options.map((opt, idx) => {
-            let btnClass =
-              'border-[#E4E2DC] bg-[#FAF9F6] hover:border-[#14284B] hover:bg-[#F3F5F9] text-[#181B20]';
-            let statusTag: React.ReactNode = null;
+          <div className="space-y-3">
+            {currentQ.options.map((opt, idx) => {
+              let btnClass =
+                'border-[#E4E2DC] bg-[#FAF9F6] hover:border-[#14284B] hover:bg-[#F3F5F9] text-[#181B20]';
+              let statusTag: React.ReactNode = null;
+              let animateProps: { x?: number[]; scale?: number[] } = {};
 
-            if (feedback) {
-              if (idx === feedback.correctIndex) {
-                btnClass = 'border-[#15803D] bg-[#ECFDF5] text-[#14532D] font-medium';
-                statusTag = (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D] shrink-0">
-                    <CheckCircle2 className="w-4 h-4" />
-                    Resposta correta
-                  </span>
-                );
-              } else if (idx === feedback.selectedIndex && !feedback.isCorrect) {
-                btnClass = 'border-[#B91C1C] bg-[#FEF2F2] text-[#7F1D1D]';
-                statusTag = (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] shrink-0">
-                    <XCircle className="w-4 h-4" />
-                    Sua resposta
-                  </span>
-                );
-              } else {
-                btnClass = 'border-[#E4E2DC] bg-white text-[#9CA3AF] opacity-75';
+              if (feedback) {
+                if (idx === feedback.correctIndex) {
+                  btnClass =
+                    'border-[#15803D] bg-[#ECFDF5] text-[#14532D] font-medium shadow-sm';
+                  animateProps = { scale: [1, 1.015, 1] };
+                  statusTag = (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D] shrink-0">
+                      <CheckCircle2 className="w-4 h-4" />
+                      Resposta correta
+                    </span>
+                  );
+                } else if (idx === feedback.selectedIndex && !feedback.isCorrect) {
+                  btnClass = 'border-[#B91C1C] bg-[#FEF2F2] text-[#7F1D1D]';
+                  animateProps = { x: [0, -7, 7, -5, 5, 0] };
+                  statusTag = (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] shrink-0">
+                      <XCircle className="w-4 h-4" />
+                      Sua resposta
+                    </span>
+                  );
+                } else {
+                  btnClass = 'border-[#E4E2DC] bg-white text-[#9CA3AF] opacity-75';
+                }
               }
-            }
 
-            return (
-              <button
-                key={idx}
-                type="button"
-                disabled={Boolean(feedback) || submittingAnswer}
-                onClick={() => handleSelectOption(idx)}
-                className={`w-full text-left border rounded-xl px-4 py-3.5 min-h-[52px] flex items-center justify-between gap-4 transition-colors ${
-                  feedback ? 'cursor-default' : 'cursor-pointer'
-                } ${btnClass}`}
+              return (
+                <motion.button
+                  key={idx}
+                  type="button"
+                  disabled={Boolean(feedback) || submittingAnswer}
+                  onClick={() => handleSelectOption(idx)}
+                  animate={animateProps}
+                  whileHover={!feedback ? { scale: 1.005 } : undefined}
+                  whileTap={!feedback ? { scale: 0.99 } : undefined}
+                  transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                  className={`w-full text-left border rounded-xl px-4 py-3.5 min-h-[52px] flex items-center justify-between gap-4 transition-colors ${
+                    feedback ? 'cursor-default' : 'cursor-pointer'
+                  } ${btnClass}`}
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="font-mono text-sm font-semibold text-[#14284B] mt-0.5 shrink-0">
+                      {OPTION_LETTERS[idx]}.
+                    </span>
+                    <span className="text-sm sm:text-base leading-relaxed">{opt}</span>
+                  </div>
+                  {statusTag}
+                </motion.button>
+              );
+            })}
+          </div>
+
+          {/* Immediate Feedback Footer */}
+          <AnimatePresence>
+            {feedback && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                className="mt-6 pt-5 border-t border-[#E4E2DC] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
-                <div className="flex items-start gap-3">
-                  <span className="font-mono text-sm font-semibold text-[#14284B] mt-0.5 shrink-0">
-                    {OPTION_LETTERS[idx]}.
-                  </span>
-                  <span className="text-sm sm:text-base leading-relaxed">{opt}</span>
+                <div className="text-sm">
+                  {feedback.isCorrect ? (
+                    <div className="text-[#15803D] font-semibold flex items-center gap-2">
+                      <CheckCircle2 className="w-5 h-5 shrink-0" />
+                      <span>
+                        Acertou! +{feedback.pointsEarned} pontos acumulados.
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="text-[#B91C1C] font-semibold flex items-center gap-2">
+                      <XCircle className="w-5 h-5 shrink-0" />
+                      <span>
+                        Resposta incorreta. A alternativa correta é a letra{' '}
+                        {OPTION_LETTERS[feedback.correctIndex]}.
+                      </span>
+                    </div>
+                  )}
+                  <p className="text-xs text-[#6B7280] mt-1">
+                    A explicação e a referência bíblica completa estarão disponíveis ao final das 20 questões.
+                  </p>
                 </div>
-                {statusTag}
-              </button>
-            );
-          })}
-        </div>
 
-        {/* Immediate Feedback Footer */}
-        {feedback && (
-          <div className="mt-6 pt-5 border-t border-[#E4E2DC] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="text-sm">
-              {feedback.isCorrect ? (
-                <div className="text-[#15803D] font-semibold flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 shrink-0" />
+                <button
+                  type="button"
+                  onClick={handleNextOrFinish}
+                  disabled={loading}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#14284B] text-white font-semibold text-sm hover:bg-[#1E3A6E] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
                   <span>
-                    Acertou! +{feedback.pointsEarned} pontos acumulados.
+                    {currentIndex + 1 < questions.length
+                      ? 'Próxima Questão'
+                      : loading
+                      ? 'Gerando Revisão...'
+                      : 'Concluir e Ver Explicações'}
                   </span>
-                </div>
-              ) : (
-                <div className="text-[#B91C1C] font-semibold flex items-center gap-2">
-                  <XCircle className="w-5 h-5 shrink-0" />
-                  <span>
-                    Resposta incorreta. A alternativa correta é a letra{' '}
-                    {OPTION_LETTERS[feedback.correctIndex]}.
-                  </span>
-                </div>
-              )}
-              <p className="text-xs text-[#6B7280] mt-1">
-                A explicação e a referência bíblica completa estarão disponíveis ao final das 20 questões.
-              </p>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {errorMsg && (
+            <div className="mt-4 p-3 rounded-lg bg-[#FEF2F2] text-sm text-[#B91C1C]">
+              {errorMsg}
             </div>
-
-            <button
-              type="button"
-              onClick={handleNextOrFinish}
-              disabled={loading}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#14284B] text-white font-semibold text-sm hover:bg-[#1E3A6E] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <span>
-                {currentIndex + 1 < questions.length
-                  ? 'Próxima Questão'
-                  : loading
-                  ? 'Gerando Revisão...'
-                  : 'Concluir e Ver Explicações'}
-              </span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
-        {errorMsg && (
-          <div className="mt-4 p-3 rounded-lg bg-[#FEF2F2] text-sm text-[#B91C1C]">
-            {errorMsg}
-          </div>
-        )}
-      </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 };
