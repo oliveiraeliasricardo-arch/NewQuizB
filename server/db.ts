@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import Database from 'better-sqlite3';
 import fs from 'fs';
 import path from 'path';
@@ -9,7 +10,7 @@ import type {
   QuestionRecord,
   Testament,
 } from '../shared/types.ts';
-import { build1000Questions } from './data/index.ts';
+import { buildQuestionBank } from './data/index.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 if (!fs.existsSync(DATA_DIR)) {
@@ -38,6 +39,17 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_questions_difficulty ON questions(difficulty);
   CREATE INDEX IF NOT EXISTS idx_questions_testament ON questions(testament);
 
+  CREATE TABLE IF NOT EXISTS player_seen_questions (
+    player_key TEXT NOT NULL,
+    difficulty TEXT NOT NULL,
+    question_id INTEGER NOT NULL,
+    seen_at INTEGER NOT NULL,
+    PRIMARY KEY (player_key, difficulty, question_id)
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_player_seen_lookup
+    ON player_seen_questions(player_key, difficulty, seen_at ASC);
+
   CREATE TABLE IF NOT EXISTS leaderboard (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     player_name TEXT NOT NULL,
@@ -57,13 +69,29 @@ db.exec(`
 let cachedQuestions: QuestionRecord[] = [];
 let questionById = new Map<number, QuestionRecord>();
 
+function normalizePlayerKey(name: string): string {
+  return name.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function cryptoShuffle<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    const tmp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
 export function initializeDatabase(): void {
   const countRow = db.prepare('SELECT COUNT(*) as total FROM questions').get() as { total: number };
-  const builtQuestions = build1000Questions();
+  const builtQuestions = buildQuestionBank();
 
-  if (countRow.total !== 1000) {
+  if (countRow.total !== builtQuestions.length) {
     const clearAndSeed = db.transaction((items: QuestionRecord[]) => {
       db.prepare('DELETE FROM questions').run();
+      db.prepare('DELETE FROM player_seen_questions').run();
       const insertStmt = db.prepare(`
         INSERT INTO questions (
           id, question, options_json, correct_index, difficulty,
@@ -134,17 +162,162 @@ export function toClientQuestion(q: QuestionRecord): ClientQuestion {
   };
 }
 
-export function drawRandomQuestions(difficulty: Difficulty, count = 20): QuestionRecord[] {
-  const rows = db
-    .prepare('SELECT id FROM questions WHERE difficulty = ? ORDER BY RANDOM() LIMIT ?')
-    .all(difficulty, count) as Array<{ id: number }>;
+export interface DrawQuestionsResult {
+  questions: QuestionRecord[];
+  cycleReset: boolean;
+  unseenRemaining: number;
+}
 
-  const result: QuestionRecord[] = [];
-  for (const row of rows) {
-    const q = questionById.get(row.id);
-    if (q) result.push(q);
+export function drawNonRepeatingQuestions(options: {
+  difficulty: Difficulty;
+  count?: number;
+  playerNames?: string[];
+  extraExcludeIds?: number[];
+  persistHistory?: boolean;
+}): DrawQuestionsResult {
+  const count = options.count ?? 20;
+  const difficulty = options.difficulty;
+  const persistHistory = options.persistHistory ?? true;
+
+  const playerKeys = Array.from(
+    new Set(
+      (options.playerNames ?? [])
+        .map(normalizePlayerKey)
+        .filter((k) => k.length > 0)
+    )
+  );
+
+  const pool = cachedQuestions.filter((q) => q.difficulty === difficulty);
+  const poolIdSet = new Set(pool.map((q) => q.id));
+
+  // Track seen_at timestamps so if a cycle resets we pick oldest-seen first
+  const seenAtById = new Map<number, number>();
+  const now = Date.now();
+
+  if (options.extraExcludeIds && options.extraExcludeIds.length > 0) {
+    for (const rawId of options.extraExcludeIds) {
+      if (Number.isInteger(rawId) && poolIdSet.has(rawId)) {
+        seenAtById.set(rawId, now);
+      }
+    }
   }
-  return result;
+
+  if (playerKeys.length > 0) {
+    const selectSeenStmt = db.prepare(
+      'SELECT question_id, seen_at FROM player_seen_questions WHERE player_key = ? AND difficulty = ?'
+    );
+    for (const key of playerKeys) {
+      const rows = selectSeenStmt.all(key, difficulty) as Array<{
+        question_id: number;
+        seen_at: number;
+      }>;
+      for (const r of rows) {
+        if (!poolIdSet.has(r.question_id)) continue;
+        const prev = seenAtById.get(r.question_id) ?? 0;
+        if (r.seen_at > prev) {
+          seenAtById.set(r.question_id, r.seen_at);
+        }
+      }
+    }
+  }
+
+  const unseen = cryptoShuffle(pool.filter((q) => !seenAtById.has(q.id)));
+  let chosen: QuestionRecord[] = [];
+  let cycleReset = false;
+
+  if (unseen.length >= count) {
+    chosen = unseen.slice(0, count);
+  } else {
+    // Take all remaining unseen questions first, then start a fresh cycle using oldest-seen
+    chosen = [...unseen];
+    cycleReset = true;
+    const chosenIds = new Set(chosen.map((q) => q.id));
+
+    const seenFallback = pool
+      .filter((q) => !chosenIds.has(q.id))
+      .sort((a, b) => {
+        const diff = (seenAtById.get(a.id) ?? 0) - (seenAtById.get(b.id) ?? 0);
+        if (diff !== 0) return diff;
+        return crypto.randomInt(-1, 2);
+      });
+
+    for (const q of seenFallback) {
+      if (chosen.length >= count) break;
+      chosen.push(q);
+    }
+  }
+
+  // Record drawn questions so they won't repeat in subsequent matches
+  if (persistHistory && playerKeys.length > 0) {
+    const recordSeenTx = db.transaction((keys: string[], ids: number[], reset: boolean) => {
+      if (reset) {
+        const clearStmt = db.prepare(
+          'DELETE FROM player_seen_questions WHERE player_key = ? AND difficulty = ?'
+        );
+        for (const k of keys) {
+          clearStmt.run(k, difficulty);
+        }
+      }
+      const upsertStmt = db.prepare(`
+        INSERT INTO player_seen_questions (player_key, difficulty, question_id, seen_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(player_key, difficulty, question_id)
+        DO UPDATE SET seen_at = excluded.seen_at
+      `);
+      const ts = Date.now();
+      for (const k of keys) {
+        for (const id of ids) {
+          upsertStmt.run(k, difficulty, id, ts);
+        }
+      }
+    });
+    recordSeenTx(
+      playerKeys,
+      chosen.map((q) => q.id),
+      cycleReset
+    );
+  }
+
+  const unseenRemaining = cycleReset
+    ? Math.max(0, pool.length - chosen.length)
+    : Math.max(0, unseen.length - chosen.length);
+
+  return {
+    questions: cryptoShuffle(chosen),
+    cycleReset,
+    unseenRemaining,
+  };
+}
+
+export function recordPlayerSeenQuestions(
+  playerNames: string[],
+  difficulty: Difficulty,
+  questionIds: number[]
+): void {
+  const playerKeys = Array.from(
+    new Set(playerNames.map(normalizePlayerKey).filter((k) => k.length > 0))
+  );
+  if (playerKeys.length === 0 || questionIds.length === 0) return;
+
+  const tx = db.transaction((keys: string[], ids: number[]) => {
+    const upsertStmt = db.prepare(`
+      INSERT INTO player_seen_questions (player_key, difficulty, question_id, seen_at)
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT(player_key, difficulty, question_id)
+      DO UPDATE SET seen_at = excluded.seen_at
+    `);
+    const ts = Date.now();
+    for (const k of keys) {
+      for (const id of ids) {
+        upsertStmt.run(k, difficulty, id, ts);
+      }
+    }
+  });
+  tx(playerKeys, questionIds);
+}
+
+export function drawRandomQuestions(difficulty: Difficulty, count = 20): QuestionRecord[] {
+  return drawNonRepeatingQuestions({ difficulty, count, persistHistory: false }).questions;
 }
 
 export function getBankStats(onlinePlayers: number, openDuelRooms: number): BankStats {

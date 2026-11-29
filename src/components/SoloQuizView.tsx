@@ -16,6 +16,7 @@ import {
   formatDurationMs,
   OPTION_LETTERS,
 } from '../utils/labels.ts';
+import { getSeenQuestionIds, markQuestionsSeen } from '../utils/seenQuestions.ts';
 import { playTone } from '../utils/sound.ts';
 import { CelebrationCanvas } from './CelebrationCanvas.tsx';
 import { QuizReviewPanel } from './QuizReviewPanel.tsx';
@@ -102,16 +103,26 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
     setErrorMsg(null);
     setLoading(true);
     try {
+      const excludeIds = getSeenQuestionIds(chosenDiff);
       const res = await fetch('/api/solo/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ playerName: cleanName, difficulty: chosenDiff }),
+        body: JSON.stringify({
+          playerName: cleanName,
+          difficulty: chosenDiff,
+          excludeIds,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(data.error || 'Não foi possível iniciar o quiz.');
         return;
       }
+
+      const drawnIds = Array.isArray(data.questions)
+        ? (data.questions as ClientQuestion[]).map((q) => q.id)
+        : [];
+      markQuestionsSeen(chosenDiff, drawnIds, Boolean(data.cycleReset));
 
       onPlayerNameChange(cleanName);
       onDifficultyChange(chosenDiff);

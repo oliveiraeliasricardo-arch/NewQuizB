@@ -22,6 +22,11 @@ import {
   DIFFICULTY_LABELS,
   OPTION_LETTERS,
 } from '../utils/labels.ts';
+import {
+  getAllSeenQuestionIds,
+  getSeenQuestionIds,
+  markQuestionsSeen,
+} from '../utils/seenQuestions.ts';
 import { playTone } from '../utils/sound.ts';
 import { CelebrationCanvas } from './CelebrationCanvas.tsx';
 import { QuizReviewPanel } from './QuizReviewPanel.tsx';
@@ -39,8 +44,8 @@ interface DuelViewProps {
   muted: boolean;
   onToggleMute: () => void;
   onPlayerNameChange: (name: string) => void;
-  onCreateRoom: (playerName: string, difficulty: Difficulty) => void;
-  onJoinRoom: (roomCode: string, playerName: string) => void;
+  onCreateRoom: (playerName: string, difficulty: Difficulty, excludeIds?: number[]) => void;
+  onJoinRoom: (roomCode: string, playerName: string, excludeIds?: number[]) => void;
   onSubmitAnswer: (questionIndex: number, selectedIndex: number) => void;
   onRematch: () => void;
   onLeaveRoom: () => void;
@@ -93,6 +98,13 @@ export const DuelView: React.FC<DuelViewProps> = ({
       setJoinCode(initialJoinCode.toUpperCase());
     }
   }, [initialJoinCode]);
+
+  // Record seen duel question IDs locally as each question appears
+  useEffect(() => {
+    if (duelRoom?.currentQuestion) {
+      markQuestionsSeen(duelRoom.difficulty, [duelRoom.currentQuestion.id]);
+    }
+  }, [duelRoom?.currentQuestion?.id, duelRoom?.difficulty]);
 
   // Countdown bar & urgent last-5s ticks for active question
   useEffect(() => {
@@ -332,7 +344,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
                 type="button"
                 onClick={() => {
                   playTone('click', muted);
-                  onCreateRoom(playerName, difficulty);
+                  onCreateRoom(playerName, difficulty, getSeenQuestionIds(difficulty));
                 }}
                 className="w-full py-3 px-5 rounded-xl bg-gradient-to-b from-[#1A335E] to-[#14284B] text-white font-semibold text-sm hover:from-[#213F73] hover:to-[#18315C] transition-all cursor-pointer shadow-sm"
               >
@@ -363,7 +375,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
                   onSubmit={(e) => {
                     e.preventDefault();
                     playTone('click', muted);
-                    onJoinRoom(joinCode, playerName);
+                    onJoinRoom(joinCode, playerName, getAllSeenQuestionIds());
                   }}
                   className="flex items-center gap-3"
                 >
@@ -414,7 +426,7 @@ export const DuelView: React.FC<DuelViewProps> = ({
                           type="button"
                           onClick={() => {
                             playTone('click', muted);
-                            onJoinRoom(rm.roomCode, playerName);
+                            onJoinRoom(rm.roomCode, playerName, getSeenQuestionIds(rm.difficulty));
                           }}
                           className="px-4 py-2 rounded-lg bg-[#14284B] text-white text-xs font-semibold hover:bg-[#1E3A6E] transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >

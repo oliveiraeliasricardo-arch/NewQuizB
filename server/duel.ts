@@ -9,7 +9,7 @@ import type {
   ReviewItem,
 } from '../shared/types.ts';
 import {
-  drawRandomQuestions,
+  drawNonRepeatingQuestions,
   getLeaderboard,
   insertLeaderboardScore,
   toClientQuestion,
@@ -57,6 +57,7 @@ interface InternalDuelRoom {
     advanceTimeout?: NodeJS.Timeout;
   };
   scoresPersisted: boolean;
+  excludeIds: number[];
 }
 
 export class DuelManager {
@@ -126,7 +127,12 @@ export class DuelManager {
     });
   }
 
-  public createRoom(ws: WebSocket, rawName: string, difficulty: Difficulty): void {
+  public createRoom(
+    ws: WebSocket,
+    rawName: string,
+    difficulty: Difficulty,
+    rawExcludeIds?: number[]
+  ): void {
     const name = this.sanitizeName(rawName);
     if (!name) {
       this.send(ws, { type: 'duel:error', message: 'Informe um nome válido (2 a 28 caracteres).' });
@@ -135,8 +141,17 @@ export class DuelManager {
 
     this.leaveCurrentRoom(ws);
 
+    const excludeIds = Array.isArray(rawExcludeIds)
+      ? rawExcludeIds.filter((n) => Number.isInteger(n) && n > 0).slice(0, 2000)
+      : [];
     const roomCode = this.generateRoomCode();
-    const questions = drawRandomQuestions(difficulty, 20);
+    const { questions } = drawNonRepeatingQuestions({
+      difficulty,
+      count: 20,
+      playerNames: [name],
+      extraExcludeIds: excludeIds,
+      persistHistory: false,
+    });
     const playerId = crypto.randomUUID();
 
     const player: InternalDuelPlayer = {
@@ -171,6 +186,7 @@ export class DuelManager {
       createdAt: Date.now(),
       timers: {},
       scoresPersisted: false,
+      excludeIds,
     };
 
     this.rooms.set(roomCode, room);
@@ -184,7 +200,12 @@ export class DuelManager {
     this.broadcastLobbyRooms();
   }
 
-  public joinRoom(ws: WebSocket, rawCode: string, rawName: string): void {
+  public joinRoom(
+    ws: WebSocket,
+    rawCode: string,
+    rawName: string,
+    rawExcludeIds?: number[]
+  ): void {
     const name = this.sanitizeName(rawName);
     if (!name) {
       this.send(ws, { type: 'duel:error', message: 'Informe um nome válido (2 a 28 caracteres).' });
@@ -210,6 +231,11 @@ export class DuelManager {
 
     this.leaveCurrentRoom(ws);
 
+    const joinerExcludeIds = Array.isArray(rawExcludeIds)
+      ? rawExcludeIds.filter((n) => Number.isInteger(n) && n > 0).slice(0, 2000)
+      : [];
+    const combinedExcludeIds = Array.from(new Set([...room.excludeIds, ...joinerExcludeIds]));
+
     const playerId = crypto.randomUUID();
     const player: InternalDuelPlayer = {
       id: playerId,
@@ -225,6 +251,22 @@ export class DuelManager {
 
     room.players.push(player);
     this.socketToPlayer.set(ws, { roomCode, playerId });
+
+    // Draw 20 questions avoiding seen history for BOTH players and persist to both players' history
+    const { questions: jointQuestions } = drawNonRepeatingQuestions({
+      difficulty: room.difficulty,
+      count: 20,
+      playerNames: room.players.map((p) => p.name),
+      extraExcludeIds: combinedExcludeIds,
+      persistHistory: true,
+    });
+    room.questions = jointQuestions;
+    room.excludeIds = combinedExcludeIds;
+    room.questionLogs = jointQuestions.map(() => ({
+      winnerPlayerId: null,
+      winnerName: null,
+      answersByPlayerId: {},
+    }));
 
     this.send(ws, {
       type: 'duel:joined',
@@ -312,8 +354,17 @@ export class DuelManager {
     }
 
     this.clearRoomTimers(room);
-    const freshQuestions = drawRandomQuestions(room.difficulty, 20);
+    const prevIds = room.questions.map((q) => q.id);
+    const mergedExclude = Array.from(new Set([...room.excludeIds, ...prevIds]));
+    const { questions: freshQuestions } = drawNonRepeatingQuestions({
+      difficulty: room.difficulty,
+      count: 20,
+      playerNames: room.players.map((p) => p.name),
+      extraExcludeIds: mergedExclude,
+      persistHistory: true,
+    });
     room.questions = freshQuestions;
+    room.excludeIds = mergedExclude;
     room.currentQuestionIndex = 0;
     room.lastResolution = null;
     room.scoresPersisted = false;

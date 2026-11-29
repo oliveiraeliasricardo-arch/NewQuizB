@@ -7,7 +7,7 @@ import { createServer as createViteServer } from 'vite';
 import { WebSocketServer } from 'ws';
 import type { Difficulty, QuestionRecord, ReviewItem } from './shared/types.ts';
 import {
-  drawRandomQuestions,
+  drawNonRepeatingQuestions,
   getBankStats,
   getLeaderboard,
   getLeaderboardRank,
@@ -85,11 +85,22 @@ async function startServer(): Promise<void> {
               ws.send(JSON.stringify({ type: 'duel:error', message: 'Dificuldade inválida.' }));
               return;
             }
-            duelManager.createRoom(ws, String(msg.playerName ?? ''), diff);
+            const excludeIds = Array.isArray(msg.excludeIds)
+              ? msg.excludeIds.map(Number)
+              : undefined;
+            duelManager.createRoom(ws, String(msg.playerName ?? ''), diff, excludeIds);
             break;
           }
           case 'duel:join': {
-            duelManager.joinRoom(ws, String(msg.roomCode ?? ''), String(msg.playerName ?? ''));
+            const excludeIds = Array.isArray(msg.excludeIds)
+              ? msg.excludeIds.map(Number)
+              : undefined;
+            duelManager.joinRoom(
+              ws,
+              String(msg.roomCode ?? ''),
+              String(msg.playerName ?? ''),
+              excludeIds
+            );
             break;
           }
           case 'duel:answer': {
@@ -159,7 +170,21 @@ async function startServer(): Promise<void> {
       return;
     }
 
-    const questions = drawRandomQuestions(difficulty, 20);
+    const rawExcludeIds: unknown = req.body?.excludeIds;
+    const extraExcludeIds = Array.isArray(rawExcludeIds)
+      ? rawExcludeIds
+          .map((n) => Number(n))
+          .filter((n) => Number.isInteger(n) && n > 0)
+          .slice(0, 2000)
+      : [];
+
+    const { questions, cycleReset, unseenRemaining } = drawNonRepeatingQuestions({
+      difficulty,
+      count: 20,
+      playerNames: [playerName],
+      extraExcludeIds,
+      persistHistory: true,
+    });
     const sessionId = crypto.randomUUID();
     const session: SoloSession = {
       id: sessionId,
@@ -179,6 +204,8 @@ async function startServer(): Promise<void> {
       sessionId,
       playerName,
       difficulty,
+      cycleReset,
+      unseenRemaining,
       questions: questions.map(toClientQuestion),
     });
   });
@@ -309,9 +336,9 @@ async function startServer(): Promise<void> {
     app.use(vite.middlewares);
   }
 
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`[Server] Sola Scriptura rodando na porta ${PORT}`);
+    console.log(`[Server] Quiz Bíblico rodando na porta ${PORT}`);
   });
 }
 

@@ -154,17 +154,17 @@ export function useQuizSocket() {
   }, []);
 
   const createDuelRoom = useCallback(
-    (playerName: string, difficulty: Difficulty) => {
+    (playerName: string, difficulty: Difficulty, excludeIds?: number[]) => {
       setState((prev) => ({ ...prev, duelError: null }));
-      sendAction({ type: 'duel:create', playerName, difficulty });
+      sendAction({ type: 'duel:create', playerName, difficulty, excludeIds });
     },
     [sendAction]
   );
 
   const joinDuelRoom = useCallback(
-    (roomCode: string, playerName: string) => {
+    (roomCode: string, playerName: string, excludeIds?: number[]) => {
       setState((prev) => ({ ...prev, duelError: null }));
-      sendAction({ type: 'duel:join', roomCode, playerName });
+      sendAction({ type: 'duel:join', roomCode, playerName, excludeIds });
     },
     [sendAction]
   );
