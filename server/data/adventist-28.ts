@@ -131,7 +131,7 @@ const DOCTRINES_28: DoctrineSpec[] = [
     reference: 'Isaías 14:12-14; Ezequiel 28:12-17; Apocalipse 12:7-9',
     book: 'Apocalipse',
     testament: 'Novo Testamento',
-    difficulty: 'facil',
+    difficulty: 'medio',
     explanation: 'O conflito iniciou-se no Céu com a rebelião de Lúcifer e terminará com a plena vindicação do amor e da justiça de Deus.',
   },
   {
@@ -206,7 +206,7 @@ const DOCTRINES_28: DoctrineSpec[] = [
     reference: 'Apocalipse 12:17; 14:6-12; 18:1-4',
     book: 'Apocalipse',
     testament: 'Novo Testamento',
-    difficulty: 'medio',
+    difficulty: 'dificil',
     explanation: 'Apocalipse 12:17 e 14:12 identificam o remanescente pela fidelidade aos mandamentos de Deus e à fé de Jesus, anunciando a hora do juízo.',
   },
   {
@@ -251,7 +251,7 @@ const DOCTRINES_28: DoctrineSpec[] = [
     reference: 'João 13:1-17; Mateus 26:26-29; 1 Coríntios 11:23-30',
     book: '1 Coríntios',
     testament: 'Novo Testamento',
-    difficulty: 'facil',
+    difficulty: 'medio',
     explanation: 'Os adventistas praticam a comunhão aberta a crentes batizados e consagrados, com lava-pés (humildade), pão sem fermento e suco puro de uva.',
   },
   {
@@ -281,7 +281,7 @@ const DOCTRINES_28: DoctrineSpec[] = [
     reference: 'Joel 2:28-29; Atos 2:17-18; Apocalipse 12:17; 19:10',
     book: 'Apocalipse',
     testament: 'Novo Testamento',
-    difficulty: 'medio',
+    difficulty: 'dificil',
     explanation: 'Os escritos de Ellen G. White são uma "luz menor para guiar à luz maior" (a Bíblia), jamais um acréscimo ao cânon bíblico.',
   },
   {
@@ -461,7 +461,7 @@ export function generateAdventist28Questions(): RawQuestionInput[] {
       question: `Qual das 28 Crenças Fundamentais adventistas ensina diretamente que: "${d.coreTeaching}"?`,
       options: [d.title, dt1, dt2, dt3],
       correctIndex: 0,
-      difficulty: d.difficulty === 'dificil' ? 'dificil' : 'medio',
+      difficulty: d.difficulty === 'facil' ? 'medio' : 'dificil',
       book: d.book,
       testament: d.testament,
       category: 'Doutrina Adventista',
