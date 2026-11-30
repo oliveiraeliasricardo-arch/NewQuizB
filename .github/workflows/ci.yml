@@ -5,6 +5,7 @@ on:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+  workflow_dispatch:
 
 jobs:
   build-and-typecheck:
@@ -27,3 +28,15 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+      - name: Prepare downloadable build package
+        run: |
+          mkdir -p release-package
+          cp -r dist server shared server.ts package.json .env.example README.md release-package/
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: quiz-biblico-build
+          path: release-package/
+          retention-days: 30
