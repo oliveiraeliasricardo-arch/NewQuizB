@@ -21,6 +21,7 @@ import {
   OPTION_LETTERS,
 } from '../utils/labels.ts';
 import { getPlayerTitleLabel, type PlayerTitleId } from '../utils/playerTitles.ts';
+import { finishSoloQuiz, startSoloQuiz, submitSoloAnswer } from '../utils/quizApi.ts';
 import { getSeenQuestionIds, markQuestionsSeen } from '../utils/seenQuestions.ts';
 import { playTone } from '../utils/sound.ts';
 import { CelebrationCanvas } from './CelebrationCanvas.tsx';
@@ -36,6 +37,7 @@ interface SoloQuizViewProps {
   onToggleMute: () => void;
   onPlayerNameChange: (name: string) => void;
   onDifficultyChange: (diff: Difficulty) => void;
+  onScoreSaved?: () => void;
   onGoLeaderboard: () => void;
   onGoDuel: () => void;
 }
@@ -67,6 +69,7 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
   onToggleMute,
   onPlayerNameChange,
   onDifficultyChange,
+  onScoreSaved,
   onGoLeaderboard,
   onGoDuel,
 }) => {
@@ -116,20 +119,11 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
     setLoading(true);
     try {
       const excludeIds = getSeenQuestionIds(chosenDiff);
-      const res = await fetch('/api/solo/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          playerName: cleanName,
-          difficulty: chosenDiff,
-          excludeIds,
-        }),
+      const data = await startSoloQuiz({
+        playerName: cleanName,
+        difficulty: chosenDiff,
+        excludeIds,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Não foi possível iniciar o quiz.');
-        return;
-      }
 
       const drawnQuestions = Array.isArray(data.questions) ? (data.questions as ClientQuestion[]) : [];
       const drawnIds = drawnQuestions.map((q) => q.id);
@@ -151,8 +145,10 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
       questionStartRef.current = Date.now();
       setPhase('playing');
       playTone('start', muted);
-    } catch {
-      setErrorMsg('Falha de conexão com o servidor. Tente novamente.');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Falha de conexão com o servidor. Tente novamente.'
+      );
     } finally {
       setLoading(false);
     }
@@ -183,21 +179,12 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
       const currentElapsedMs = Date.now() - questionStartRef.current;
 
       try {
-        const res = await fetch('/api/solo/answer', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            sessionId,
-            questionIndex: currentIndex,
-            selectedIndex,
-            elapsedMs: currentElapsedMs,
-          }),
+        const data = await submitSoloAnswer({
+          sessionId,
+          questionIndex: currentIndex,
+          selectedIndex,
+          elapsedMs: currentElapsedMs,
         });
-        const data = await res.json();
-        if (!res.ok) {
-          setErrorMsg(data.error || 'Erro ao registrar resposta.');
-          return;
-        }
 
         const nextStreak = data.isCorrect ? streak + 1 : 0;
         setStreak(nextStreak);
@@ -220,8 +207,8 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
         } else {
           playTone('wrong', muted);
         }
-      } catch {
-        setErrorMsg('Erro de rede ao enviar resposta.');
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Erro de rede ao enviar resposta.');
       } finally {
         setSubmittingAnswer(false);
       }
@@ -244,25 +231,19 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
 
     setLoading(true);
     try {
-      const res = await fetch('/api/solo/finish', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Erro ao finalizar quiz.');
-        return;
-      }
+      const data = await finishSoloQuiz(sessionId);
       setSummary(data);
       setPhase('finished');
+      onScoreSaved?.();
       playTone('win', muted);
-    } catch {
-      setErrorMsg('Erro ao salvar resultado no placar online.');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Erro ao salvar resultado no placar online.'
+      );
     } finally {
       setLoading(false);
     }
-  }, [currentIndex, feedback, loading, muted, questions.length, sessionId]);
+  }, [currentIndex, feedback, loading, muted, onScoreSaved, questions.length, sessionId]);
 
   // Auto-advance timer after feedback
   useEffect(() => {

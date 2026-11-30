@@ -3,6 +3,8 @@
 /dist/
 /coverage/
 /data/
+/android/
+/apk-output/
 *.db
 *.db-wal
 *.db-shm

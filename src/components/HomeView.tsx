@@ -11,13 +11,14 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import React, { useEffect, useState } from 'react';
-import type { BankStats, Difficulty } from '../../shared/types.ts';
+import type { Difficulty } from '../../shared/types.ts';
 import {
   DIFFICULTY_DESCRIPTIONS,
   DIFFICULTY_LABELS,
   DIFFICULTY_SUBLABELS,
 } from '../utils/labels.ts';
 import { PLAYER_TITLES, type PlayerTitleId } from '../utils/playerTitles.ts';
+import { fetchBankStats } from '../utils/quizApi.ts';
 import { playTone } from '../utils/sound.ts';
 import { TitleEmblemIcon } from './TitleEmblemIcon.tsx';
 
@@ -100,9 +101,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   useEffect(() => {
     let active = true;
-    fetch('/api/stats')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: BankStats | null) => {
+    fetchBankStats()
+      .then((data) => {
         if (!active || !data?.byDifficulty) return;
         setCounts({
           facil: data.byDifficulty.facil ?? DEFAULT_COUNTS.facil,
@@ -112,7 +112,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         });
       })
       .catch(() => {
-        // Keep defaults if offline
+        // Keep defaults if unavailable
       });
     return () => {
       active = false;

@@ -23,6 +23,7 @@ import {
   OPTION_LETTERS,
 } from '../utils/labels.ts';
 import type { PlayerTitleId } from '../utils/playerTitles.ts';
+import { shouldUseStandaloneOffline } from '../utils/quizApi.ts';
 import {
   getAllSeenQuestionIds,
   getSeenQuestionIds,
@@ -248,7 +249,9 @@ export const DuelView: React.FC<DuelViewProps> = ({
                     ? `Servidor de Duelo Online · ${onlinePlayers} ${
                         onlinePlayers === 1 ? 'jogador conectado' : 'jogadores conectados'
                       }`
-                    : 'Conectando ao servidor em tempo real...'}
+                    : shouldUseStandaloneOffline()
+                      ? 'Modo aplicativo offline — o Duelo 1×1 requer conexão com servidor online'
+                      : 'Conectando ao servidor em tempo real...'}
                 </span>
               </div>
               <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#FAF2E1] [text-wrap:balance]">

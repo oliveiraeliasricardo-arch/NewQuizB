@@ -7,6 +7,7 @@ import {
   formatDurationMs,
   formatRelativeDate,
 } from '../utils/labels.ts';
+import { clearLeaderboardRequest, shouldUseStandaloneOffline } from '../utils/quizApi.ts';
 import { playTone } from '../utils/sound.ts';
 
 interface LeaderboardViewProps {
@@ -44,19 +45,19 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
     return true;
   });
 
+  const isStandalone = shouldUseStandaloneOffline();
+
   const handleConfirmClear = async () => {
     setClearing(true);
     setStatusMessage(null);
     try {
-      const res = await fetch('/api/leaderboard', { method: 'DELETE' });
-      if (!res.ok) {
-        setStatusMessage({ type: 'err', text: 'Não foi possível zerar o placar agora.' });
-        playTone('wrong', muted);
-        return;
-      }
+      await clearLeaderboardRequest();
       onLeaderboardCleared();
       setConfirmingClear(false);
-      setStatusMessage({ type: 'ok', text: 'Placar online zerado com sucesso.' });
+      setStatusMessage({
+        type: 'ok',
+        text: isStandalone ? 'Placar local zerado com sucesso.' : 'Placar online zerado com sucesso.',
+      });
       playTone('click', muted);
     } catch {
       setStatusMessage({ type: 'err', text: 'Erro de conexão ao tentar zerar o placar.' });
@@ -87,7 +88,9 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 ? `Atualização online em tempo real · ${onlinePlayers} ${
                     onlinePlayers === 1 ? 'jogador conectado' : 'jogadores conectados'
                   }`
-                : 'Reconectando ao placar ao vivo...'}
+                : isStandalone
+                  ? 'Placar salvo localmente no aplicativo (modo offline)'
+                  : 'Reconectando ao placar ao vivo...'}
             </span>
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#FAF2E1] [text-wrap:balance]">

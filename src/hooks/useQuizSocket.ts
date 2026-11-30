@@ -5,6 +5,8 @@ import type {
   LeaderboardEntry,
   OpenDuelRoomItem,
 } from '../../shared/types.ts';
+import { getLocalLeaderboard } from '../utils/offlineEngine.ts';
+import { getWebSocketUrl, shouldUseStandaloneOffline } from '../utils/quizApi.ts';
 
 interface SocketState {
   connected: boolean;
@@ -21,20 +23,19 @@ export function useQuizSocket() {
   const reconnectTimerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
 
-  const [state, setState] = useState<SocketState>({
+  const [state, setState] = useState<SocketState>(() => ({
     connected: false,
-    leaderboard: [],
+    leaderboard: shouldUseStandaloneOffline() ? getLocalLeaderboard() : [],
     openRooms: [],
-    onlinePlayers: 0,
+    onlinePlayers: shouldUseStandaloneOffline() ? 1 : 0,
     duelRoom: null,
     myPlayerId: null,
     duelError: null,
-  });
+  }));
 
   const connect = useCallback(() => {
-    if (!mountedRef.current) return;
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    if (!mountedRef.current || shouldUseStandaloneOffline()) return;
+    const wsUrl = getWebSocketUrl();
 
     try {
       const ws = new WebSocket(wsUrl);
@@ -193,6 +194,15 @@ export function useQuizSocket() {
     setState((prev) => ({ ...prev, leaderboard: [] }));
   }, []);
 
+  const refreshLocalLeaderboard = useCallback(() => {
+    if (shouldUseStandaloneOffline() || !wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+      setState((prev) => ({
+        ...prev,
+        leaderboard: getLocalLeaderboard(),
+      }));
+    }
+  }, []);
+
   return {
     ...state,
     createDuelRoom,
@@ -202,5 +212,6 @@ export function useQuizSocket() {
     leaveDuelRoom,
     clearDuelError,
     clearLocalLeaderboard,
+    refreshLocalLeaderboard,
   };
 }

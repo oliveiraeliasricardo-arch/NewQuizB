@@ -78,6 +78,7 @@ export default function App() {
               onToggleMute={toggleMute}
               onPlayerNameChange={setPlayerName}
               onDifficultyChange={setDifficulty}
+              onScoreSaved={socket.refreshLocalLeaderboard}
               onGoLeaderboard={() => setActiveView('leaderboard')}
               onGoDuel={() => setActiveView('duel')}
             />
