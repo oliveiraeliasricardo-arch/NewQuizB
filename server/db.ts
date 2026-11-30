@@ -97,7 +97,7 @@ export function initializeDatabase(): void {
   const builtQuestions = buildQuestionBank();
   const checksum = crypto
     .createHash('sha256')
-    .update(builtQuestions.map((q) => `${q.id}|${q.difficulty}|${q.question}`).join('\n'))
+    .update(builtQuestions.map((q: QuestionRecord) => `${q.id}|${q.difficulty}|${q.question}`).join('\n'))
     .digest('hex');
 
   const countChanged = countRow.total !== builtQuestions.length;
