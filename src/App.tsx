@@ -114,6 +114,8 @@ export default function App() {
               entries={socket.leaderboard}
               connected={socket.connected}
               onlinePlayers={socket.onlinePlayers}
+              muted={muted}
+              onLeaderboardCleared={socket.clearLocalLeaderboard}
               onStartSolo={() => setActiveView('solo')}
               onGoDuel={() => setActiveView('duel')}
               onGoHome={() => setActiveView('home')}

@@ -62,6 +62,11 @@ db.exec(`
     created_at TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS bank_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_leaderboard_rank
     ON leaderboard(score DESC, correct_count DESC, duration_ms ASC, created_at ASC);
 `);
@@ -86,12 +91,24 @@ function cryptoShuffle<T>(arr: T[]): T[] {
 
 export function initializeDatabase(): void {
   const countRow = db.prepare('SELECT COUNT(*) as total FROM questions').get() as { total: number };
+  const metaChecksum = db
+    .prepare("SELECT value FROM bank_meta WHERE key = 'checksum'")
+    .get() as { value: string } | undefined;
   const builtQuestions = buildQuestionBank();
+  const checksum = crypto
+    .createHash('sha256')
+    .update(builtQuestions.map((q) => `${q.id}|${q.difficulty}|${q.question}`).join('\n'))
+    .digest('hex');
 
-  if (countRow.total !== builtQuestions.length) {
-    const clearAndSeed = db.transaction((items: QuestionRecord[]) => {
+  const countChanged = countRow.total !== builtQuestions.length;
+  const contentChanged = metaChecksum?.value !== checksum;
+
+  if (countChanged || contentChanged) {
+    const clearAndSeed = db.transaction((items: QuestionRecord[], wipeSeen: boolean) => {
       db.prepare('DELETE FROM questions').run();
-      db.prepare('DELETE FROM player_seen_questions').run();
+      if (wipeSeen) {
+        db.prepare('DELETE FROM player_seen_questions').run();
+      }
       const insertStmt = db.prepare(`
         INSERT INTO questions (
           id, question, options_json, correct_index, difficulty,
@@ -112,8 +129,12 @@ export function initializeDatabase(): void {
           q.explanation
         );
       }
+      db.prepare(`
+        INSERT INTO bank_meta (key, value) VALUES ('checksum', ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+      `).run(checksum);
     });
-    clearAndSeed(builtQuestions);
+    clearAndSeed(builtQuestions, countChanged);
   }
 
   const rows = db.prepare('SELECT * FROM questions ORDER BY id ASC').all() as Array<{
@@ -401,7 +422,7 @@ export function getLeaderboard(params?: {
   const conditions: string[] = [];
   const args: Array<string | number> = [];
 
-  if (params?.difficulty && ['facil', 'medio', 'dificil'].includes(params.difficulty)) {
+  if (params?.difficulty && ['facil', 'medio', 'dificil', 'misto'].includes(params.difficulty)) {
     conditions.push('difficulty = ?');
     args.push(params.difficulty);
   }
@@ -460,4 +481,8 @@ export function getLeaderboardRank(entryId: number): number {
     `)
     .get(entryId) as { rank: number } | undefined;
   return row?.rank ?? 1;
+}
+
+export function clearLeaderboard(): void {
+  db.prepare('DELETE FROM leaderboard').run();
 }

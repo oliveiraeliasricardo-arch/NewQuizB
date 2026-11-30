@@ -1,14 +1,18 @@
 import {
   ArrowRight,
   CheckCircle2,
+  Flame,
+  FastForward,
+  Pause,
   RotateCcw,
   Trophy,
   Volume2,
   VolumeX,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClientQuestion, Difficulty, ReviewItem } from '../../shared/types.ts';
 import {
   DIFFICULTY_DESCRIPTIONS,
@@ -78,9 +82,14 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
   const [score, setScore] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [answerHistory, setAnswerHistory] = useState<Array<'correct' | 'wrong' | null>>([]);
   const [feedback, setFeedback] = useState<AnswerFeedback | null>(null);
   const [submittingAnswer, setSubmittingAnswer] = useState(false);
   const [summary, setSummary] = useState<SoloSummary | null>(null);
+
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [autoAdvance, setAutoAdvance] = useState(true);
+  const [autoAdvanceProgress, setAutoAdvanceProgress] = useState(0);
 
   const questionStartRef = useRef<number>(Date.now());
   const handledSignalRef = useRef<number>(0);
@@ -122,21 +131,23 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
         return;
       }
 
-      const drawnIds = Array.isArray(data.questions)
-        ? (data.questions as ClientQuestion[]).map((q) => q.id)
-        : [];
+      const drawnQuestions = Array.isArray(data.questions) ? (data.questions as ClientQuestion[]) : [];
+      const drawnIds = drawnQuestions.map((q) => q.id);
       markQuestionsSeen(chosenDiff, drawnIds, Boolean(data.cycleReset));
 
       onPlayerNameChange(cleanName);
       onDifficultyChange(chosenDiff);
       setSessionId(data.sessionId);
-      setQuestions(data.questions);
+      setQuestions(drawnQuestions);
+      setAnswerHistory(new Array(drawnQuestions.length).fill(null));
       setCurrentIndex(0);
       setScore(0);
       setCorrectCount(0);
       setStreak(0);
       setFeedback(null);
       setSummary(null);
+      setElapsedMs(0);
+      setAutoAdvanceProgress(0);
       questionStartRef.current = Date.now();
       setPhase('playing');
       playTone('start', muted);
@@ -155,58 +166,78 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStartSignal]);
 
-  const handleSelectOption = async (selectedIndex: number) => {
-    if (feedback || submittingAnswer || phase !== 'playing') return;
-    setSubmittingAnswer(true);
-    const elapsedMs = Date.now() - questionStartRef.current;
+  // Live speed-bonus timer while answering
+  useEffect(() => {
+    if (phase !== 'playing' || feedback) return;
+    setElapsedMs(Date.now() - questionStartRef.current);
+    const id = window.setInterval(() => {
+      setElapsedMs(Date.now() - questionStartRef.current);
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [phase, currentIndex, feedback]);
 
-    try {
-      const res = await fetch('/api/solo/answer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sessionId,
-          questionIndex: currentIndex,
+  const handleSelectOption = useCallback(
+    async (selectedIndex: number) => {
+      if (feedback || submittingAnswer || phase !== 'playing') return;
+      setSubmittingAnswer(true);
+      const currentElapsedMs = Date.now() - questionStartRef.current;
+
+      try {
+        const res = await fetch('/api/solo/answer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId,
+            questionIndex: currentIndex,
+            selectedIndex,
+            elapsedMs: currentElapsedMs,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setErrorMsg(data.error || 'Erro ao registrar resposta.');
+          return;
+        }
+
+        const nextStreak = data.isCorrect ? streak + 1 : 0;
+        setStreak(nextStreak);
+        setAnswerHistory((prev) => {
+          const next = [...prev];
+          next[currentIndex] = data.isCorrect ? 'correct' : 'wrong';
+          return next;
+        });
+        setFeedback({
           selectedIndex,
-          elapsedMs,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Erro ao registrar resposta.');
-        return;
+          correctIndex: data.correctIndex,
+          isCorrect: data.isCorrect,
+          pointsEarned: data.pointsEarned,
+        });
+        setScore(data.totalScore);
+        setCorrectCount(data.correctCount);
+
+        if (data.isCorrect) {
+          playTone(nextStreak >= 3 ? 'streak' : 'correct', muted);
+        } else {
+          playTone('wrong', muted);
+        }
+      } catch {
+        setErrorMsg('Erro de rede ao enviar resposta.');
+      } finally {
+        setSubmittingAnswer(false);
       }
+    },
+    [currentIndex, feedback, muted, phase, sessionId, streak, submittingAnswer]
+  );
 
-      const nextStreak = data.isCorrect ? streak + 1 : 0;
-      setStreak(nextStreak);
-      setFeedback({
-        selectedIndex,
-        correctIndex: data.correctIndex,
-        isCorrect: data.isCorrect,
-        pointsEarned: data.pointsEarned,
-      });
-      setScore(data.totalScore);
-      setCorrectCount(data.correctCount);
-
-      if (data.isCorrect) {
-        playTone(nextStreak >= 3 ? 'streak' : 'correct', muted);
-      } else {
-        playTone('wrong', muted);
-      }
-    } catch {
-      setErrorMsg('Erro de rede ao enviar resposta.');
-    } finally {
-      setSubmittingAnswer(false);
-    }
-  };
-
-  const handleNextOrFinish = async () => {
-    if (!feedback) return;
+  const handleNextOrFinish = useCallback(async () => {
+    if (!feedback || loading) return;
     playTone('click', muted);
     const nextIdx = currentIndex + 1;
     if (nextIdx < questions.length) {
       setCurrentIndex(nextIdx);
       setFeedback(null);
+      setElapsedMs(0);
+      setAutoAdvanceProgress(0);
       questionStartRef.current = Date.now();
       return;
     }
@@ -231,7 +262,58 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentIndex, feedback, loading, muted, questions.length, sessionId]);
+
+  // Auto-advance timer after feedback
+  useEffect(() => {
+    if (phase !== 'playing' || !feedback || !autoAdvance || loading) {
+      setAutoAdvanceProgress(0);
+      return;
+    }
+    const duration = feedback.isCorrect ? 1700 : 2600;
+    const startedAt = Date.now();
+    const id = window.setInterval(() => {
+      const pct = Math.min(100, ((Date.now() - startedAt) / duration) * 100);
+      setAutoAdvanceProgress(pct);
+      if (pct >= 100) {
+        window.clearInterval(id);
+        handleNextOrFinish();
+      }
+    }, 50);
+    return () => window.clearInterval(id);
+  }, [autoAdvance, feedback, handleNextOrFinish, loading, phase]);
+
+  // Keyboard shortcuts: 1-4 or A-D to answer, Enter/Space to advance
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+
+      if (!feedback && !submittingAnswer) {
+        const key = e.key.toLowerCase();
+        const keyMap: Record<string, number> = {
+          '1': 0,
+          a: 0,
+          '2': 1,
+          b: 1,
+          '3': 2,
+          c: 2,
+          '4': 3,
+          d: 3,
+        };
+        if (key in keyMap) {
+          e.preventDefault();
+          handleSelectOption(keyMap[key]);
+        }
+      } else if (feedback && !loading && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        handleNextOrFinish();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [feedback, handleNextOrFinish, handleSelectOption, loading, phase, submittingAnswer]);
 
   if (phase === 'setup') {
     return (
@@ -462,7 +544,14 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
 
   const currentQ = questions[currentIndex];
   if (!currentQ) return null;
-  const progressPct = ((currentIndex + (feedback ? 1 : 0)) / questions.length) * 100;
+  const potentialBonus = elapsedMs <= 20000 ? Math.round((20000 - elapsedMs) / 400) : 0;
+  const speedBarPct = Math.max(0, 100 - (elapsedMs / 20000) * 100);
+  const streakLabel =
+    streak >= 10
+      ? `Em Chamas ×${streak}`
+      : streak >= 5
+      ? `Imparável ×${streak}`
+      : `Sequência ×${streak}`;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
@@ -484,17 +573,23 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
               <span aria-hidden="true">·</span>
               <motion.span
                 key={streak}
-                initial={{ scale: 0.85, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                className="font-mono text-xs font-semibold text-[#F59E0B]"
+                initial={{ scale: 0.78, opacity: 0 }}
+                animate={{ scale: [1.14, 1], opacity: 1 }}
+                transition={{ duration: 0.24 }}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono text-xs font-bold ${
+                  streak >= 5
+                    ? 'bg-[#542C10] border border-[#F59E0B]/60 text-[#FDCB35]'
+                    : 'text-[#F59E0B]'
+                }`}
               >
-                Sequência ×{streak}
+                <Flame className="w-3.5 h-3.5 text-[#F59E0B]" />
+                {streakLabel}
               </motion.span>
             </>
           )}
         </div>
 
-        <div className="flex items-center gap-3 sm:gap-4 relative">
+        <div className="flex items-center gap-2.5 sm:gap-3 relative">
           <div className="text-sm font-mono tabular-nums text-[#FAF0DC]">
             <span className="text-[#B89872]">Acertos: </span>
             <strong>{correctCount}</strong>
@@ -511,12 +606,36 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                 animate={{ opacity: 1, y: -18, scale: 1 }}
                 exit={{ opacity: 0, y: -28 }}
                 transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                className="pointer-events-none absolute -top-3 right-20 font-mono text-xs font-bold text-[#4ADE80]"
+                className="pointer-events-none absolute -top-3 right-28 font-mono text-xs font-bold text-[#4ADE80]"
               >
                 +{feedback.pointsEarned} pts
               </motion.div>
             )}
           </AnimatePresence>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', muted);
+              setAutoAdvance((v) => !v);
+            }}
+            title={autoAdvance ? 'Avanço automático ativado' : 'Avanço automático pausado'}
+            aria-label={autoAdvance ? 'Pausar avanço automático' : 'Ativar avanço automático'}
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+              autoAdvance
+                ? 'border-[#F59E0B]/45 bg-[#3B200D] text-[#FDCB35]'
+                : 'border-[#593517] bg-[#2D190B] text-[#A88967] hover:text-[#FAF0DC]'
+            }`}
+          >
+            {autoAdvance ? (
+              <FastForward className="w-3.5 h-3.5" />
+            ) : (
+              <Pause className="w-3.5 h-3.5" />
+            )}
+            <span className="hidden sm:inline">
+              {autoAdvance ? 'Auto' : 'Manual'}
+            </span>
+          </button>
 
           <button
             type="button"
@@ -537,31 +656,91 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
         </div>
       </div>
 
-      {/* Progress Bar */}
-      <div className="w-full h-2 bg-[#361E0D] border border-[#593517] rounded-full overflow-hidden mb-6">
-        <div
-          className="h-full bg-gradient-to-r from-[#B47B2B] to-[#FDCB35] transition-all duration-300 rounded-full"
-          style={{ width: `${progressPct}%` }}
-        />
+      {/* 20-Step Live Progress Rail */}
+      <div className="grid grid-cols-20 gap-1 mb-4" aria-label="Progresso das 20 questões">
+        {questions.map((qItem, idx) => {
+          const outcome = answerHistory[idx];
+          const isCurrent = idx === currentIndex;
+          return (
+            <div
+              key={qItem.id}
+              className={`h-2 rounded-full transition-all duration-300 ${
+                outcome === 'correct'
+                  ? 'bg-[#22C55E]'
+                  : outcome === 'wrong'
+                  ? 'bg-[#EF4444]'
+                  : isCurrent
+                  ? 'bg-[#FDCB35] ring-2 ring-[#FDCB35]/35'
+                  : 'bg-[#361E0D]'
+              }`}
+            />
+          );
+        })}
       </div>
 
       {/* Animated Question Card */}
       <AnimatePresence mode="wait">
         <motion.div
           key={currentQ.id}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          initial={{ opacity: 0, x: 18 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -18 }}
+          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
           className="surface-card rounded-3xl overflow-hidden"
         >
+          {/* Speed Bonus Countdown Strip */}
+          <div className="bg-[#231207] border-b border-[#4E2E14] px-6 sm:px-8 py-2.5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2 text-xs">
+              <Zap
+                className={`w-3.5 h-3.5 ${
+                  potentialBonus > 0 && !feedback ? 'text-[#FDCB35]' : 'text-[#8E7356]'
+                }`}
+              />
+              <span className="font-mono tabular-nums text-[#D6C1A6]">
+                {feedback ? (
+                  feedback.isCorrect ? (
+                    <span className="text-[#4ADE80] font-semibold">
+                      +{feedback.pointsEarned} pts garantidos
+                    </span>
+                  ) : (
+                    <span className="text-[#FCA5A5]">Sem pontuação nesta questão</span>
+                  )
+                ) : potentialBonus > 0 ? (
+                  <>
+                    Bônus velocidade:{' '}
+                    <strong className="text-[#FDCB35]">+{potentialBonus} pts</strong>
+                  </>
+                ) : (
+                  <span className="text-[#A88967]">Pontuação base ativa: +100 pts</span>
+                )}
+              </span>
+            </div>
+            <div className="w-28 sm:w-40 h-1.5 bg-[#361E0D] rounded-full overflow-hidden">
+              <div
+                className={`h-full transition-all duration-100 rounded-full ${
+                  potentialBonus >= 25
+                    ? 'bg-[#FDCB35]'
+                    : potentialBonus > 0
+                    ? 'bg-[#F59E0B]'
+                    : 'bg-[#593517]'
+                }`}
+                style={{ width: `${feedback ? 0 : speedBarPct}%` }}
+              />
+            </div>
+          </div>
+
           <div className="p-6 sm:p-8">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#B89872] mb-3">
-              <span className="text-[#FDCB35] font-semibold">{currentQ.book}</span>
-              <span aria-hidden="true">·</span>
-              <span>{currentQ.testament}</span>
-              <span aria-hidden="true">·</span>
-              <span>{currentQ.category}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#B89872] mb-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[#FDCB35] font-semibold">{currentQ.book}</span>
+                <span aria-hidden="true">·</span>
+                <span>{currentQ.testament}</span>
+                <span aria-hidden="true">·</span>
+                <span>{currentQ.category}</span>
+              </div>
+              <span className="hidden sm:inline text-[11px] text-[#8E7356] font-mono">
+                Atalhos: A–D ou 1–4
+              </span>
             </div>
 
             <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#FAF2E1] leading-snug mb-6 [text-wrap:balance]">
@@ -612,9 +791,9 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                     disabled={Boolean(feedback) || submittingAnswer}
                     onClick={() => handleSelectOption(idx)}
                     animate={animateProps}
-                    whileHover={!feedback ? { scale: 1.005 } : undefined}
+                    whileHover={!feedback ? { scale: 1.006, x: 2 } : undefined}
                     whileTap={!feedback ? { scale: 0.99 } : undefined}
-                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                     className={`w-full text-left border rounded-2xl px-4 py-3.5 min-h-[56px] flex items-center justify-between gap-4 transition-all ${
                       feedback ? 'cursor-default' : 'cursor-pointer'
                     } ${btnClass}`}
@@ -640,7 +819,7 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                   className="mt-6 pt-5 border-t border-[#4E2E14] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="text-sm">
@@ -665,21 +844,33 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleNextOrFinish}
-                    disabled={loading}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl gold-cta font-bold text-sm transition-all cursor-pointer whitespace-nowrap shrink-0"
-                  >
-                    <span>
-                      {currentIndex + 1 < questions.length
-                        ? 'Próxima Questão'
-                        : loading
-                        ? 'Gerando Revisão...'
-                        : 'Concluir e Ver Explicações'}
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleNextOrFinish}
+                      disabled={loading}
+                      className="relative overflow-hidden inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl gold-cta font-bold text-sm transition-all cursor-pointer whitespace-nowrap"
+                    >
+                      {autoAdvance && autoAdvanceProgress > 0 && (
+                        <span
+                          className="absolute inset-y-0 left-0 bg-black/15 pointer-events-none"
+                          style={{ width: `${autoAdvanceProgress}%` }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10">
+                        {currentIndex + 1 < questions.length
+                          ? 'Próxima Questão'
+                          : loading
+                          ? 'Gerando Revisão...'
+                          : 'Concluir e Ver Explicações'}
+                      </span>
+                      <ArrowRight className="w-4 h-4 relative z-10" />
+                    </button>
+                    <span className="hidden sm:inline text-[11px] text-[#8E7356]">
+                      {autoAdvance ? 'Avançando automaticamente · Enter para pular' : 'Pressione Enter para continuar'}
                     </span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>

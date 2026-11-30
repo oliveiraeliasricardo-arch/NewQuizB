@@ -189,6 +189,10 @@ export function useQuizSocket() {
     setState((prev) => ({ ...prev, duelError: null }));
   }, []);
 
+  const clearLocalLeaderboard = useCallback(() => {
+    setState((prev) => ({ ...prev, leaderboard: [] }));
+  }, []);
+
   return {
     ...state,
     createDuelRoom,
@@ -197,5 +201,6 @@ export function useQuizSocket() {
     requestRematch,
     leaveDuelRoom,
     clearDuelError,
+    clearLocalLeaderboard,
   };
 }

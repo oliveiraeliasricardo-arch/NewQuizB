@@ -180,6 +180,35 @@ export const DuelView: React.FC<DuelViewProps> = ({
     }
   }, [duelRoom, myPlayerId, muted]);
 
+  // Keyboard shortcuts (1-4 / A-D) during active duel questions
+  useEffect(() => {
+    if (!duelRoom || duelRoom.status !== 'PLAYING') return;
+    const meActive = duelRoom.players.find((p) => p.id === myPlayerId) ?? duelRoom.players[0];
+    if (meActive?.lockedWrong) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      const key = e.key.toLowerCase();
+      const keyMap: Record<string, number> = {
+        '1': 0,
+        a: 0,
+        '2': 1,
+        b: 1,
+        '3': 2,
+        c: 2,
+        '4': 3,
+        d: 3,
+      };
+      if (key in keyMap) {
+        e.preventDefault();
+        onSubmitAnswer(duelRoom.currentQuestionIndex, keyMap[key]);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [duelRoom, myPlayerId, onSubmitAnswer]);
+
   const handleCopyInviteLink = async (roomCode: string) => {
     playTone('click', muted);
     const url = `${window.location.origin}/?duel=${roomCode}`;
@@ -778,24 +807,52 @@ export const DuelView: React.FC<DuelViewProps> = ({
             style={{ width: `${isResult ? 100 : (secondsLeft / 25) * 100}%` }}
           />
         </div>
+
+        {/* 20-Step Duel Progress Strip */}
+        <div
+          className="grid grid-cols-20 gap-1 mt-3"
+          aria-label="Progresso das 20 questões do duelo"
+        >
+          {Array.from({ length: duelRoom.totalQuestions }).map((_, idx) => {
+            const done = idx < duelRoom.currentQuestionIndex || (idx === duelRoom.currentQuestionIndex && isResult);
+            const active = idx === duelRoom.currentQuestionIndex && !isResult;
+            return (
+              <div
+                key={idx}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  done
+                    ? 'bg-[#F59E0B]'
+                    : active
+                    ? 'bg-[#FDCB35] ring-2 ring-[#FDCB35]/35'
+                    : 'bg-[#2B170A]'
+                }`}
+              />
+            );
+          })}
+        </div>
       </div>
 
       {/* Animated Question Card */}
       <AnimatePresence mode="wait">
         <motion.div
           key={q.id}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          initial={{ opacity: 0, x: 18 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -18 }}
+          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
           className="surface-card rounded-3xl p-6 sm:p-8"
         >
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#B89872] mb-3">
-            <span className="text-[#FDCB35] font-semibold">{q.book}</span>
-            <span aria-hidden="true">·</span>
-            <span>{q.testament}</span>
-            <span aria-hidden="true">·</span>
-            <span>{q.category}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#B89872] mb-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[#FDCB35] font-semibold">{q.book}</span>
+              <span aria-hidden="true">·</span>
+              <span>{q.testament}</span>
+              <span aria-hidden="true">·</span>
+              <span>{q.category}</span>
+            </div>
+            <span className="hidden sm:inline text-[11px] text-[#8E7356] font-mono">
+              Atalhos: A–D ou 1–4
+            </span>
           </div>
 
           <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#FAF2E1] leading-snug mb-6 [text-wrap:balance]">

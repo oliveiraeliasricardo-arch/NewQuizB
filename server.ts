@@ -7,6 +7,7 @@ import { createServer as createViteServer } from 'vite';
 import { WebSocketServer } from 'ws';
 import type { Difficulty, QuestionRecord, ReviewItem } from './shared/types.ts';
 import {
+  clearLeaderboard,
   drawNonRepeatingQuestions,
   getBankStats,
   getLeaderboard,
@@ -148,6 +149,12 @@ async function startServer(): Promise<void> {
       limit: req.query.limit ? Number(req.query.limit) : 50,
     });
     res.json({ entries });
+  });
+
+  app.delete('/api/leaderboard', (_req, res) => {
+    clearLeaderboard();
+    duelManager.broadcastLeaderboardUpdate();
+    res.json({ ok: true });
   });
 
   app.get('/api/duel/rooms', (_req, res) => {

@@ -1,5 +1,5 @@
-import { Trophy } from 'lucide-react';
-import { motion } from 'motion/react';
+import { AlertTriangle, Trash2, Trophy } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import React, { useState } from 'react';
 import type { Difficulty, LeaderboardEntry } from '../../shared/types.ts';
 import {
@@ -7,11 +7,14 @@ import {
   formatDurationMs,
   formatRelativeDate,
 } from '../utils/labels.ts';
+import { playTone } from '../utils/sound.ts';
 
 interface LeaderboardViewProps {
   entries: LeaderboardEntry[];
   connected: boolean;
   onlinePlayers: number;
+  muted: boolean;
+  onLeaderboardCleared: () => void;
   onStartSolo: () => void;
   onGoDuel: () => void;
   onGoHome: () => void;
@@ -21,18 +24,47 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   entries,
   connected,
   onlinePlayers,
+  muted,
+  onLeaderboardCleared,
   onStartSolo,
   onGoDuel,
   onGoHome,
 }) => {
   const [diffFilter, setDiffFilter] = useState<'all' | Difficulty>('all');
   const [modeFilter, setModeFilter] = useState<'all' | 'solo' | 'duel'>('all');
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(
+    null
+  );
 
   const filtered = entries.filter((e) => {
     if (diffFilter !== 'all' && e.difficulty !== diffFilter) return false;
     if (modeFilter !== 'all' && e.mode !== modeFilter) return false;
     return true;
   });
+
+  const handleConfirmClear = async () => {
+    setClearing(true);
+    setStatusMessage(null);
+    try {
+      const res = await fetch('/api/leaderboard', { method: 'DELETE' });
+      if (!res.ok) {
+        setStatusMessage({ type: 'err', text: 'Não foi possível zerar o placar agora.' });
+        playTone('wrong', muted);
+        return;
+      }
+      onLeaderboardCleared();
+      setConfirmingClear(false);
+      setStatusMessage({ type: 'ok', text: 'Placar online zerado com sucesso.' });
+      playTone('click', muted);
+    } catch {
+      setStatusMessage({ type: 'err', text: 'Erro de conexão ao tentar zerar o placar.' });
+      playTone('wrong', muted);
+    } finally {
+      setClearing(false);
+    }
+  };
 
   return (
     <motion.div
@@ -88,8 +120,78 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           >
             Ir para Duelo
           </button>
+          {entries.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                playTone('click', muted);
+                setStatusMessage(null);
+                setConfirmingClear((prev) => !prev);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold rounded-xl border border-[#7C2D2D] bg-[#331315] text-[#FCA5A5] hover:bg-[#45191C] hover:border-[#EF4444] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" />
+              Zerar Placar
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Inline Safe Confirmation Banner */}
+      <AnimatePresence>
+        {confirmingClear && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18 }}
+            className="mt-5 p-4 sm:p-5 rounded-2xl border border-[#EF4444]/55 bg-[#2E1113] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          >
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-[#F87171] shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-semibold text-[#FEE2E2]">
+                  Confirmar limpeza de todos os registros do placar online?
+                </p>
+                <p className="text-xs text-[#FCA5A5]/85 mt-0.5">
+                  Todas as pontuações salvas serão removidas para todos os jogadores conectados. Esta ação não pode ser desfeita.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                disabled={clearing}
+                onClick={() => setConfirmingClear(false)}
+                className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-[#5F3A1A] bg-[#2D190B] text-[#F2DEC0] hover:border-[#B47B2B] transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={clearing}
+                onClick={handleConfirmClear}
+                className="px-4 py-2 text-xs font-bold rounded-xl bg-[#DC2626] hover:bg-[#EF4444] text-white transition-colors disabled:opacity-60 cursor-pointer"
+              >
+                {clearing ? 'Zerando...' : 'Confirmar Limpeza'}
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {statusMessage && (
+        <div
+          role="status"
+          className={`mt-4 px-4 py-3 rounded-xl border text-xs font-medium ${
+            statusMessage.type === 'ok'
+              ? 'bg-[#102E1C] border-[#22C55E]/50 text-[#86EFAC]'
+              : 'bg-[#3A1417] border-[#EF4444]/50 text-[#FCA5A5]'
+          }`}
+        >
+          {statusMessage.text}
+        </div>
+      )}
 
       {/* Filters */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
