@@ -48,10 +48,15 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col text-[#FAF0DC]">
-        <TopBar onNavigate={setActiveView} />
+      <div className="min-h-dvh flex flex-col text-[#FAF0DC]">
+        <TopBar
+          activeView={activeView}
+          muted={muted}
+          onToggleMute={toggleMute}
+          onNavigate={setActiveView}
+        />
 
-        <main className="flex-1">
+        <main className="flex-1 flex flex-col justify-center">
           {activeView === 'home' && (
             <HomeView
               playerName={playerName}
@@ -124,8 +129,8 @@ export default function App() {
           )}
         </main>
 
-        <footer className="border-t border-[#422711] bg-[#140B04]/90 py-5 mt-14">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#A88663]">
+        <footer className="hidden sm:block border-t border-[#422711]/70 bg-[#140B04]/90 py-2">
+          <div className="max-w-6xl mx-auto px-6 flex items-center justify-between gap-2 text-[11px] text-[#A88663]">
             <span className="font-medium text-[#F2DEC0]">Quiz Bíblico</span>
             <span>Bíblia Sagrada · Gênesis ao Apocalipse sob a ótica adventista</span>
           </div>

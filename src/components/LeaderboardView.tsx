@@ -71,12 +71,12 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-      className="max-w-5xl mx-auto px-4 sm:px-6 py-10"
+      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+      className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-3 sm:py-4"
     >
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#4E2E14]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-3.5 border-b border-[#4E2E14]">
         <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-[#CBB290] mb-2">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#CBB290] mb-1">
             <span
               className={`w-2 h-2 rounded-full ${
                 connected ? 'bg-[#34D399]' : 'bg-[#FBBF24]'
@@ -85,20 +85,17 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
             />
             <span>
               {connected
-                ? `Atualização online em tempo real · ${onlinePlayers} ${
+                ? `Online em tempo real · ${onlinePlayers} ${
                     onlinePlayers === 1 ? 'jogador conectado' : 'jogadores conectados'
                   }`
                 : isStandalone
-                  ? 'Placar salvo localmente no aplicativo (modo offline)'
+                  ? 'Placar salvo localmente no aplicativo'
                   : 'Reconectando ao placar ao vivo...'}
             </span>
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#FAF2E1] [text-wrap:balance]">
-            Placar Online de Classificação
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FAF2E1] [text-wrap:balance]">
+            Placar de Classificação
           </h1>
-          <p className="text-sm sm:text-base text-[#CBB290] mt-1">
-            Posições atualizadas automaticamente ao término de cada partida solo ou duelo 1×1.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -197,20 +194,20 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       )}
 
       {/* Filters */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-1 p-1 bg-[#2D190B] border border-[#593517] rounded-xl">
           {(['all', 'facil', 'medio', 'dificil', 'misto'] as const).map((d) => (
             <button
               key={d}
               type="button"
               onClick={() => setDiffFilter(d)}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 diffFilter === d
                   ? 'bg-[#542C10] text-[#FDCB35] ring-1 ring-[#F59E0B]/35'
                   : 'text-[#C8AE8C] hover:text-[#FAF0DC]'
               }`}
             >
-              {d === 'all' ? 'Todos os Níveis' : DIFFICULTY_LABELS[d]}
+              {d === 'all' ? 'Todos' : DIFFICULTY_LABELS[d]}
             </button>
           ))}
         </div>
@@ -221,7 +218,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
               key={m}
               type="button"
               onClick={() => setModeFilter(m)}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 modeFilter === m
                   ? 'bg-[#542C10] text-[#FDCB35] ring-1 ring-[#F59E0B]/35'
                   : 'text-[#C8AE8C] hover:text-[#FAF0DC]'
@@ -234,21 +231,21 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       </div>
 
       {/* Table */}
-      <div className="mt-6 surface-card rounded-2xl overflow-hidden">
+      <div className="mt-3.5 surface-card rounded-2xl overflow-hidden">
         {filtered.length === 0 ? (
-          <div className="py-16 px-6 text-center">
-            <Trophy className="w-10 h-10 text-[#F59E0B] mx-auto mb-3" />
-            <h2 className="font-display text-xl font-semibold text-[#FAF2E1]">
+          <div className="py-10 px-6 text-center">
+            <Trophy className="w-9 h-9 text-[#F59E0B] mx-auto mb-2.5" />
+            <h2 className="font-display text-lg sm:text-xl font-semibold text-[#FAF2E1]">
               Nenhuma pontuação registrada neste filtro ainda
             </h2>
-            <p className="text-sm text-[#CBB290] mt-1 max-w-md mx-auto">
-              Conclua uma rodada de 20 questões no modo Solo ou no Duelo 1×1 para gravar seu nome no placar online.
+            <p className="text-xs sm:text-sm text-[#CBB290] mt-1 max-w-md mx-auto">
+              Conclua uma rodada de 20 questões no modo Solo ou no Duelo 1×1 para gravar seu nome no placar.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-auto max-h-[calc(100dvh-250px)]">
             <table className="w-full text-left border-collapse">
-              <thead>
+              <thead className="sticky top-0 z-10">
                 <tr className="border-b border-[#4E2E14] bg-[#201106] text-xs font-semibold text-[#C8AE8C]">
                   <th className="py-3.5 px-4 w-20">Posição</th>
                   <th className="py-3.5 px-4">Jogador</th>

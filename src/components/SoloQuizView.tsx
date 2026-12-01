@@ -299,18 +299,18 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
   if (phase === 'setup') {
     return (
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-12"
+        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+        className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-5"
       >
-        <div className="surface-card rounded-3xl overflow-hidden">
+        <div className="surface-card rounded-2xl sm:rounded-3xl overflow-hidden">
           <div
             className="h-1 w-full bg-gradient-to-r from-[#593517] via-[#F59E0B] to-[#593517]"
             aria-hidden="true"
           />
-          <div className="p-6 sm:p-10">
-            <div className="flex items-center justify-between gap-4 mb-2">
+          <div className="p-4 sm:p-6">
+            <div className="flex items-center justify-between gap-4 mb-1">
               <div className="text-xs font-medium text-[#C8AE8C]">
                 Modo Individual · 20 Questões · Gênesis ao Apocalipse
               </div>
@@ -324,11 +324,11 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                 <span>{muted ? 'Som desativado' : 'Som ativado'}</span>
               </button>
             </div>
-            <h1 className="font-display text-3xl font-bold text-[#FAF2E1] [text-wrap:balance]">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FAF2E1] [text-wrap:balance]">
               Configurar Partida Solo
             </h1>
-            <p className="text-sm sm:text-base text-[#CBB290] mt-2 leading-relaxed">
-              Escolha seu nome de exibição para o placar online e selecione o nível de dificuldade. Caso erre uma questão, a alternativa correta será revelada imediatamente; ao final das 20 questões, você receberá todas as explicações e referências bíblicas.
+            <p className="text-xs sm:text-sm text-[#CBB290] mt-1 leading-snug">
+              Gabarito imediato durante o jogo e explicações bíblicas completas ao final das 20 questões.
             </p>
 
             <form
@@ -336,12 +336,12 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                 e.preventDefault();
                 startQuiz();
               }}
-              className="mt-8 space-y-6"
+              className="mt-4 space-y-4"
             >
               <div>
                 <label
                   htmlFor="solo-player-name"
-                  className="block text-sm font-semibold text-[#FAF0DC] mb-2"
+                  className="block text-xs sm:text-sm font-semibold text-[#FAF0DC] mb-1.5"
                 >
                   Nome do Jogador
                 </label>
@@ -355,15 +355,15 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                     onPlayerNameChange(e.target.value);
                   }}
                   placeholder="Ex.: Lucas Almeida"
-                  className="w-full px-4 py-3 text-base sanctuary-input rounded-2xl transition-all"
+                  className="w-full px-3.5 py-2.5 text-sm sm:text-base sanctuary-input rounded-xl transition-all"
                 />
               </div>
 
               <div>
-                <span className="block text-sm font-semibold text-[#FAF0DC] mb-2">
+                <span className="block text-xs sm:text-sm font-semibold text-[#FAF0DC] mb-1.5">
                   Nível de Dificuldade
                 </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                   {(['facil', 'medio', 'dificil', 'misto'] as const).map((lvl) => {
                     const selected = difficulty === lvl;
                     return (
@@ -375,21 +375,21 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                           setDifficulty(lvl);
                           onDifficultyChange(lvl);
                         }}
-                        className={`text-left p-4 rounded-2xl border transition-all cursor-pointer ${
+                        className={`text-left p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border transition-all cursor-pointer ${
                           selected
                             ? 'border-[#F59E0B] bg-[#4B280E] ring-1 ring-[#F59E0B]/35'
                             : 'border-[#593517] bg-[#331C0C] hover:border-[#8E5625]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-sm text-[#FAF2E1]">
+                          <span className="font-semibold text-xs sm:text-sm text-[#FAF2E1]">
                             {DIFFICULTY_LABELS[lvl]}
                           </span>
                           {selected && (
                             <CheckCircle2 className="w-4 h-4 text-[#FDCB35] shrink-0" />
                           )}
                         </div>
-                        <p className="text-xs text-[#CBB290] mt-1.5 leading-relaxed">
+                        <p className="text-[11px] sm:text-xs text-[#CBB290] mt-1 leading-snug line-clamp-2">
                           {DIFFICULTY_DESCRIPTIONS[lvl]}
                         </p>
                       </button>
@@ -401,19 +401,19 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
               {errorMsg && (
                 <div
                   role="alert"
-                  className="p-3.5 rounded-xl bg-[#3A1417] border border-[#EF4444]/50 text-sm text-[#FCA5A5]"
+                  className="p-3 rounded-xl bg-[#3A1417] border border-[#EF4444]/50 text-xs sm:text-sm text-[#FCA5A5]"
                 >
                   {errorMsg}
                 </div>
               )}
 
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+              <div className="pt-1 flex flex-wrap items-center gap-2.5">
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-6 py-3 rounded-2xl gold-cta font-bold text-sm disabled:opacity-60 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-5 py-2.5 rounded-xl gold-cta font-bold text-sm disabled:opacity-60 transition-all cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
                 >
-                  {loading ? 'Preparando 20 questões...' : 'Iniciar Quiz de 20 Questões'}
+                  {loading ? 'Preparando 20 questões...' : 'Iniciar Quiz (20 Questões)'}
                 </button>
                 <button
                   type="button"
@@ -421,7 +421,7 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                     playTone('click', muted);
                     onGoDuel();
                   }}
-                  className="px-5 py-3 rounded-2xl copper-cta font-semibold text-sm transition-all cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-4 py-2.5 rounded-xl copper-cta font-semibold text-sm transition-all cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
                 >
                   Prefiro Duelar 1×1
                 </button>
@@ -535,19 +535,19 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
       : `Sequência ×${streak}`;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+    <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-2 sm:py-3">
       {/* HUD */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-[#CBB290]">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 mb-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-[#CBB290]">
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#FAF2E1]">
             <TitleEmblemIcon titleId={playerTitle} className="w-4 h-4" />
             {playerName}
           </span>
           <span aria-hidden="true">·</span>
-          <span>Nível {DIFFICULTY_LABELS[difficulty]}</span>
+          <span>{DIFFICULTY_LABELS[difficulty]}</span>
           <span aria-hidden="true">·</span>
           <span className="font-mono font-semibold text-[#FDCB35] tabular-nums">
-            Questão {String(currentIndex + 1).padStart(2, '0')} / {questions.length}
+            {String(currentIndex + 1).padStart(2, '0')}/{questions.length}
           </span>
           {streak >= 2 && (
             <>
@@ -570,12 +570,12 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2.5 sm:gap-3 relative">
-          <div className="text-sm font-mono tabular-nums text-[#FAF0DC]">
+        <div className="flex items-center gap-2 sm:gap-2.5 relative">
+          <div className="text-xs sm:text-sm font-mono tabular-nums text-[#FAF0DC]">
             <span className="text-[#B89872]">Acertos: </span>
             <strong>{correctCount}</strong>
-            <span className="mx-2 text-[#593517]">|</span>
-            <span className="text-[#B89872]">Pontos: </span>
+            <span className="mx-1.5 text-[#593517]">|</span>
+            <span className="text-[#B89872]">Pts: </span>
             <strong className="text-[#FDCB35]">{score.toLocaleString('pt-BR')}</strong>
           </div>
 
@@ -602,7 +602,7 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
             }}
             title={autoAdvance ? 'Avanço automático ativado' : 'Avanço automático pausado'}
             aria-label={autoAdvance ? 'Pausar avanço automático' : 'Ativar avanço automático'}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
               autoAdvance
                 ? 'border-[#F59E0B]/45 bg-[#3B200D] text-[#FDCB35]'
                 : 'border-[#593517] bg-[#2D190B] text-[#A88967] hover:text-[#FAF0DC]'
@@ -622,9 +622,9 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
             type="button"
             onClick={onToggleMute}
             aria-label={muted ? 'Ativar sons' : 'Silenciar sons'}
-            className="p-2 rounded-lg border border-[#593517] bg-[#2D190B] text-[#C8AE8C] hover:text-[#FDCB35] cursor-pointer transition-colors"
+            className="p-1.5 rounded-lg border border-[#593517] bg-[#2D190B] text-[#C8AE8C] hover:text-[#FDCB35] cursor-pointer transition-colors"
           >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
           </button>
 
           <button
@@ -638,14 +638,14 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
       </div>
 
       {/* 20-Step Live Progress Rail */}
-      <div className="grid grid-cols-20 gap-1 mb-4" aria-label="Progresso das 20 questões">
+      <div className="grid grid-cols-20 gap-1 mb-2.5" aria-label="Progresso das 20 questões">
         {questions.map((qItem, idx) => {
           const outcome = answerHistory[idx];
           const isCurrent = idx === currentIndex;
           return (
             <div
               key={qItem.id}
-              className={`h-2 rounded-full transition-all duration-300 ${
+              className={`h-1.5 rounded-full transition-all duration-300 ${
                 outcome === 'correct'
                   ? 'bg-[#22C55E]'
                   : outcome === 'wrong'
@@ -667,10 +667,10 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -18 }}
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-          className="surface-card rounded-3xl overflow-hidden"
+          className="surface-card rounded-2xl sm:rounded-3xl overflow-hidden"
         >
           {/* Speed Bonus Countdown Strip */}
-          <div className="bg-[#231207] border-b border-[#4E2E14] px-6 sm:px-8 py-2.5 flex items-center justify-between gap-4">
+          <div className="bg-[#231207] border-b border-[#4E2E14] px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs">
               <Zap
                 className={`w-3.5 h-3.5 ${
@@ -696,7 +696,7 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                 )}
               </span>
             </div>
-            <div className="w-28 sm:w-40 h-1.5 bg-[#361E0D] rounded-full overflow-hidden">
+            <div className="w-24 sm:w-40 h-1.5 bg-[#361E0D] rounded-full overflow-hidden">
               <div
                 className={`h-full transition-all duration-100 rounded-full ${
                   potentialBonus >= 25
@@ -710,9 +710,9 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
             </div>
           </div>
 
-          <div className="p-6 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#B89872] mb-3">
-              <div className="flex flex-wrap items-center gap-2">
+          <div className="p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs font-medium text-[#B89872] mb-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span className="text-[#FDCB35] font-semibold">{currentQ.book}</span>
                 <span aria-hidden="true">·</span>
                 <span>{currentQ.testament}</span>
@@ -724,11 +724,11 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
               </span>
             </div>
 
-            <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#FAF2E1] leading-snug mb-6 [text-wrap:balance]">
+            <h2 className="font-display text-base sm:text-xl font-semibold text-[#FAF2E1] leading-snug mb-3.5 sm:mb-4 [text-wrap:balance]">
               {currentQ.question}
             </h2>
 
-            <div className="space-y-3">
+            <div className="space-y-2">
               {currentQ.options.map((opt, idx) => {
                 let btnClass =
                   'group border-[#5E3818] bg-[#341C0C] hover:border-[#F59E0B] hover:bg-[#41230E] text-[#FAF0DC]';
@@ -746,7 +746,7 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                     statusTag = (
                       <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4ADE80] shrink-0">
                         <CheckCircle2 className="w-4 h-4" />
-                        Resposta correta
+                        <span className="hidden sm:inline">Correta</span>
                       </span>
                     );
                   } else if (idx === feedback.selectedIndex && !feedback.isCorrect) {
@@ -756,7 +756,7 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                     statusTag = (
                       <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#FCA5A5] shrink-0">
                         <XCircle className="w-4 h-4" />
-                        Sua resposta
+                        <span className="hidden sm:inline">Sua escolha</span>
                       </span>
                     );
                   } else {
@@ -775,17 +775,17 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                     whileHover={!feedback ? { scale: 1.006, x: 2 } : undefined}
                     whileTap={!feedback ? { scale: 0.99 } : undefined}
                     transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                    className={`w-full text-left border rounded-2xl px-4 py-3.5 min-h-[56px] flex items-center justify-between gap-4 transition-all ${
+                    className={`w-full text-left border rounded-xl px-3.5 py-2.5 min-h-[46px] flex items-center justify-between gap-3 transition-all ${
                       feedback ? 'cursor-default' : 'cursor-pointer'
                     } ${btnClass}`}
                   >
-                    <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0">
                       <span
-                        className={`w-8 h-8 rounded-lg font-mono text-xs font-bold flex items-center justify-center shrink-0 transition-colors ${letterClass}`}
+                        className={`w-7 h-7 rounded-lg font-mono text-xs font-bold flex items-center justify-center shrink-0 transition-colors ${letterClass}`}
                       >
                         {OPTION_LETTERS[idx]}
                       </span>
-                      <span className="text-sm sm:text-base leading-relaxed">{opt}</span>
+                      <span className="text-xs sm:text-sm leading-snug">{opt}</span>
                     </div>
                     {statusTag}
                   </motion.button>
@@ -801,36 +801,32 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                  className="mt-6 pt-5 border-t border-[#4E2E14] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="mt-3 pt-3 border-t border-[#4E2E14] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                 >
-                  <div className="text-sm">
+                  <div className="text-xs sm:text-sm">
                     {feedback.isCorrect ? (
-                      <div className="text-[#4ADE80] font-semibold flex items-center gap-2">
-                        <CheckCircle2 className="w-5 h-5 shrink-0" />
+                      <div className="text-[#4ADE80] font-semibold flex items-center gap-1.5">
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
                         <span>
                           Acertou! +{feedback.pointsEarned} pontos acumulados.
                         </span>
                       </div>
                     ) : (
-                      <div className="text-[#FCA5A5] font-semibold flex items-center gap-2">
-                        <XCircle className="w-5 h-5 shrink-0" />
+                      <div className="text-[#FCA5A5] font-semibold flex items-center gap-1.5">
+                        <XCircle className="w-4 h-4 shrink-0" />
                         <span>
-                          Resposta incorreta. A alternativa correta é a letra{' '}
-                          {OPTION_LETTERS[feedback.correctIndex]}.
+                          Incorreta — resposta certa: letra {OPTION_LETTERS[feedback.correctIndex]}.
                         </span>
                       </div>
                     )}
-                    <p className="text-xs text-[#CBB290] mt-1">
-                      A explicação e a referência bíblica completa estarão disponíveis ao final das 20 questões.
-                    </p>
                   </div>
 
-                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <div className="flex items-center justify-end gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={handleNextOrFinish}
                       disabled={loading}
-                      className="relative overflow-hidden inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl gold-cta font-bold text-sm transition-all cursor-pointer whitespace-nowrap"
+                      className="relative overflow-hidden inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl gold-cta font-bold text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap min-h-[40px]"
                     >
                       {autoAdvance && autoAdvanceProgress > 0 && (
                         <span
@@ -844,20 +840,17 @@ export const SoloQuizView: React.FC<SoloQuizViewProps> = ({
                           ? 'Próxima Questão'
                           : loading
                           ? 'Gerando Revisão...'
-                          : 'Concluir e Ver Explicações'}
+                          : 'Ver Revisão Final'}
                       </span>
                       <ArrowRight className="w-4 h-4 relative z-10" />
                     </button>
-                    <span className="hidden sm:inline text-[11px] text-[#8E7356]">
-                      {autoAdvance ? 'Avançando automaticamente · Enter para pular' : 'Pressione Enter para continuar'}
-                    </span>
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
 
             {errorMsg && (
-              <div className="mt-4 p-3.5 rounded-xl bg-[#3A1417] border border-[#EF4444]/50 text-sm text-[#FCA5A5]">
+              <div className="mt-3 p-3 rounded-xl bg-[#3A1417] border border-[#EF4444]/50 text-xs sm:text-sm text-[#FCA5A5]">
                 {errorMsg}
               </div>
             )}
