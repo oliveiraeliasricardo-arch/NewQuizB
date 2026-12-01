@@ -37,9 +37,9 @@ interface HomeViewProps {
 }
 
 const DEFAULT_COUNTS: Record<Difficulty, number> = {
-  facil: 337,
-  medio: 457,
-  dificil: 706,
+  facil: 60,
+  medio: 463,
+  dificil: 977,
   misto: 1500,
 };
 

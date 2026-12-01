@@ -8,17 +8,17 @@ export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
 };
 
 export const DIFFICULTY_SUBLABELS: Record<Difficulty, string> = {
-  facil: 'Iniciante',
+  facil: 'Essencial',
   medio: 'Intermediário',
-  dificil: 'Teológico',
+  dificil: 'Avançado',
   misto: 'Desafio Total',
 };
 
 export const DIFFICULTY_DESCRIPTIONS: Record<Difficulty, string> = {
-  facil: 'Histórias essenciais, personagens centrais e acontecimentos bíblicos célebres.',
-  medio: 'Profecias de Daniel e Apocalipse, cartas apostólicas e doutrina do santuário.',
-  dificil: 'Genealogias, cidades antigas, detalhes minuciosos e profunda teologia bíblica.',
-  misto: 'Sorteio aleatório abrangendo os 3 níveis entre todas as 1.500 questões da Bíblia.',
+  facil: 'Fundamentos bíblicos essenciais, grandes narrativas e princípios claros das Escrituras.',
+  medio: 'Exame sério de profecias, epístolas, santuário e contexto histórico bíblico.',
+  dificil: 'Exegese avançada, cronologia profética, profetas menores, reis e teologia profunda.',
+  misto: 'Sorteio entre todas as 1.500 questões da Bíblia Sagrada, predominando níveis Médio e Difícil.',
 };
 
 export function formatDurationMs(ms: number): string {

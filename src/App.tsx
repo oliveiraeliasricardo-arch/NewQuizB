@@ -127,7 +127,7 @@ export default function App() {
         <footer className="border-t border-[#422711] bg-[#140B04]/90 py-5 mt-14">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#A88663]">
             <span className="font-medium text-[#F2DEC0]">Quiz Bíblico</span>
-            <span>Gênesis ao Apocalipse · Doutrina Adventista</span>
+            <span>Bíblia Sagrada · Gênesis ao Apocalipse sob a ótica adventista</span>
           </div>
         </footer>
       </div>

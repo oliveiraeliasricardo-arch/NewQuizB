@@ -10,7 +10,7 @@ export type QuestionCategory =
   | 'Evangelhos & Atos'
   | 'Epístolas'
   | 'Apocalipse & Profecia'
-  | 'Doutrina Adventista';
+  | 'Teologia Bíblica';
 
 export interface QuestionRecord {
   id: number;
